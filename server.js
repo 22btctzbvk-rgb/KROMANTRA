@@ -161,7 +161,7 @@ app.get('/api/admin/session', requiereAdmin, (req, res) => {
     return res.json({ ok: true });
 });
 
-// Ruta secreta para servir el panel privado (fuera de public/)
+// Ruta secreta para servir el panel privado
 app.get(ADMIN_PATH, (req, res) => {
     res.setHeader('X-Robots-Tag', 'noindex, nofollow');
     res.setHeader('Cache-Control', 'no-store');
@@ -169,8 +169,26 @@ app.get(ADMIN_PATH, (req, res) => {
 });
 
 // Bloquear rutas obvias y archivos internos
-app.all(['/admin', '/admin.html', '/privado/panel.html', '/server.js', '/motorAvanzado.js'], (req, res) => {
-    return res.status(404).send('Not Found');
+const ARCHIVOS_BLOQUEADOS = new Set([
+    '/admin',
+    '/admin.html',
+    '/privado/panel.html',
+    '/server.js',
+    '/motorAvanzado.js',
+    '/package.json',
+    '/package-lock.json'
+]);
+
+app.use((req, res, next) => {
+    const cleanPath = req.path.replace(/\/+$/, '') || '/';
+    if (
+        ARCHIVOS_BLOQUEADOS.has(cleanPath) ||
+        cleanPath === '/privado' ||
+        cleanPath.startsWith('/privado/')
+    ) {
+        return res.status(404).send('Not Found');
+    }
+    return next();
 });
 
 // Rutas Config
@@ -287,8 +305,14 @@ app.post('/api/agent/feedback', requiereAdmin, motorIA.registrarFeedback);
 app.post('/api/agent/consolidar', requiereAdmin, async (req, res) => res.json(await motorIA.consolidarAprendizaje()));
 app.post('/api/agent/rollback', requiereAdmin, motorIA.rollbackLexico);
 
-// Archivos estáticos públicos (siempre al final)
-app.use(express.static(path.join(__dirname, 'public')));
+// Servir tienda pública desde la raíz (sin exponer archivos internos)
+app.get('/', (req, res) => {
+    res.sendFile(path.join(__dirname, 'index.html'));
+});
+
+app.use(express.static(path.join(__dirname), {
+    index: false
+}));
 
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, '0.0.0.0', () => console.log(`Servidor en puerto ${PORT}`));
