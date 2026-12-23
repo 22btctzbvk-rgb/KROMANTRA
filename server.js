@@ -2,6 +2,7 @@ const express = require('express');
 const mongoose = require('mongoose');
 const cors = require('cors');
 const path = require('path');
+const { crearControladoresMongoose } = require('./motorAvanzado');
 
 const app = express();
 
@@ -11,10 +12,6 @@ app.use(express.urlencoded({ limit: '10mb', extended: true }));
 app.use(express.static(path.join(__dirname)));
 
 const MONGO_URI = process.env.MONGO_URI;
-
-mongoose.connect(MONGO_URI)
-  .then(() => console.log('Conectado a MongoDB Atlas'))
-  .catch(err => console.error('Error al conectar a MongoDB:', err));
 
 // Modelos
 const pedidoSchema = new mongoose.Schema({
@@ -55,6 +52,15 @@ const reseñaSchema = new mongoose.Schema({
 });
 const Reseña = mongoose.model('Reseña', reseñaSchema);
 
+const motorIA = crearControladoresMongoose({ mongoose, Pedido, Producto });
+
+mongoose.connect(MONGO_URI)
+  .then(async () => {
+    console.log('Conectado a MongoDB Atlas');
+    await motorIA.ensureAgentIndexes();
+  })
+  .catch(err => console.error('Error al conectar a MongoDB:', err));
+
 // Rutas Config
 app.get('/api/config', async (req, res) => {
     try { const cfg = await Config.findOne({ key: 'main' }); res.json(cfg || {}); }
@@ -87,9 +93,9 @@ app.post('/api/productos', async (req, res) => {
 });
 
 app.put('/api/productos/:id', async (req, res) => {
-    try { 
-        await Producto.findOneAndUpdate({ id: req.params.id }, req.body, { new: true, upsert: true }); 
-        res.json({ exito: true }); 
+    try {
+        await Producto.findOneAndUpdate({ id: req.params.id }, req.body, { new: true, upsert: true });
+        res.json({ exito: true });
     } catch (err) { res.status(500).json({ exito: false, error: err.message }); }
 });
 
@@ -161,6 +167,13 @@ app.get('/api/rastreo', async (req, res) => {
         res.json(await Pedido.find({ $or: condiciones }));
     } catch (err) { res.status(500).json({ error: err.message }); }
 });
+
+// Motor IA Propio Kromantra (100% local, sin APIs externas)
+app.post('/api/chat', motorIA.chatAvanzado);
+app.get('/api/agent/panel', motorIA.obtenerPanel);
+app.post('/api/agent/feedback', motorIA.registrarFeedback);
+app.post('/api/agent/consolidar', async (req, res) => res.json(await motorIA.consolidarAprendizaje()));
+app.post('/api/agent/rollback', motorIA.rollbackLexico);
 
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, '0.0.0.0', () => console.log(`Servidor en puerto ${PORT}`));
