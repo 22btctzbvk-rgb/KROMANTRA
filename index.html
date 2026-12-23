@@ -27,56 +27,26 @@
         @keyframes scaleUp { from { transform: scale(0.92); opacity: 0; } to { transform: scale(1); opacity: 1; } }
         @keyframes slideUp { from { transform: translateY(15px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
 
-        /* PANTALLA DE CARGA INICIAL (SPLASH SCREEN) */
         #pantalla-carga {
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
             background: linear-gradient(135deg, #4f46e5, #8b5cf6, #d946ef);
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            z-index: 9999;
-            transition: opacity 0.5s ease, visibility 0.5s ease;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            z-index: 9999; transition: opacity 0.5s ease, visibility 0.5s ease;
         }
-
         #pantalla-carga img {
-            width: 110px;
-            height: 110px;
-            object-fit: contain;
-            border-radius: 50%;
-            background: white;
-            padding: 8px;
-            box-shadow: 0 15px 35px rgba(0,0,0,0.3);
+            width: 110px; height: 110px; object-fit: contain; border-radius: 50%;
+            background: white; padding: 8px; box-shadow: 0 15px 35px rgba(0,0,0,0.3);
             animation: pulseLogo 1.5s infinite ease-in-out;
         }
+        #pantalla-carga h2 { color: white; font-size: 24px; font-weight: 800; margin-top: 20px; letter-spacing: -0.5px; }
+        @keyframes pulseLogo { 0% { transform: scale(1); } 50% { transform: scale(1.06); } 100% { transform: scale(1); } }
 
-        #pantalla-carga h2 {
-            color: white;
-            font-size: 24px;
-            font-weight: 800;
-            margin-top: 20px;
-            letter-spacing: -0.5px;
-        }
-
-        @keyframes pulseLogo {
-            0% { transform: scale(1); }
-            50% { transform: scale(1.06); }
-            100% { transform: scale(1); }
-        }
-
-        /* BANNER Y HERO */
         .announcement-bar { background: #1e293b; color: #f8fafc; font-size: 12.5px; text-align: center; padding: 9px 15px; font-weight: 500; letter-spacing: 0.2px; }
-        
         .hero-section { background: linear-gradient(135deg, #4f46e5, #8b5cf6, #d946ef); color: white; padding: 60px 20px; text-align: center; border-bottom: 4px solid rgba(255,255,255,0.2); }
         .hero-content { max-width: 800px; margin: 0 auto; animation: fadeIn 0.8s ease; }
         .hero-section img { width: 95px; height: 95px; object-fit: contain; margin-bottom: 15px; border-radius: 50%; background: white; padding: 5px; box-shadow: 0 10px 25px rgba(0,0,0,0.2); }
         .hero-section h1 { font-size: 38px; font-weight: 800; margin: 0 0 10px 0; letter-spacing: -0.5px; }
         .hero-section p.subtitle { font-size: 18px; margin: 0 0 28px 0; opacity: 0.95; font-weight: 400; }
-        
         .btn-grande { display: inline-block; background: white; color: var(--primary); padding: 15px 38px; border-radius: 40px; font-weight: 800; font-size: 16px; text-decoration: none; cursor: pointer; border: none; transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); box-shadow: 0 4px 14px rgba(0,0,0,0.15); }
         .btn-grande:hover { transform: translateY(-3px); box-shadow: 0 8px 22px rgba(0,0,0,0.25); background: #f8fafc; }
 
@@ -85,33 +55,26 @@
         .rastreo-portada-box button { padding: 10px 18px; background: #0f172a; color: white; border: none; border-radius: 10px; font-weight: 700; cursor: pointer; transition: background 0.2s; font-size: 13px; }
         .rastreo-portada-box button:hover { background: #1e293b; }
 
-        /* SECCIONES DE INFORMACIÓN */
         .info-container { max-width: 950px; margin: 40px auto; padding: 0 20px; display: flex; flex-direction: column; gap: 28px; }
         .info-card { background: white; border-radius: var(--radius-lg); padding: 28px; box-shadow: var(--shadow-sm); border: 1px solid var(--border); animation: slideUp 0.6s ease; }
         .info-card h2 { color: var(--text); margin-top: 0; font-size: 20px; font-weight: 800; border-bottom: 2px solid #f1f5f9; padding-bottom: 12px; margin-bottom: 20px; }
-        
         .materiales-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 15px; text-align: center; }
         .material-item { background: #f8fafc; padding: 16px; border-radius: var(--radius-md); border: 1px solid var(--border); }
         .material-item b { display: block; font-size: 14px; color: var(--text); margin-bottom: 5px; }
         .material-item span { font-size: 12px; color: var(--text-muted); }
-
         .galeria-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; }
         .galeria-img { width: 100%; height: 160px; object-fit: cover; border-radius: var(--radius-md); border: 1px solid var(--border); background: #e2e8f0; transition: transform 0.3s; }
         .galeria-img:hover { transform: scale(1.03); }
-        
         .resenas-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 15px; }
         .resena-card { background: #f8fafc; border: 1px solid var(--border); padding: 16px; border-radius: var(--radius-md); font-size: 13px; }
 
-        /* CATÁLOGO Y TIENDA */
         #vista-catalogo { display: none; max-width: 1250px; margin: 25px auto 50px auto; padding: 0 20px; gap: 30px; }
         .catalogo-activo { display: grid !important; grid-template-columns: 1fr 380px; animation: fadeIn 0.4s ease; }
         @media (max-width: 950px) { .catalogo-activo { grid-template-columns: 1fr; } }
-        
         .btn-volver { background: #0f172a; color: white; border: none; padding: 10px 20px; border-radius: 10px; font-weight: 700; cursor: pointer; margin-bottom: 20px; display: inline-flex; align-items: center; gap: 8px; font-size: 13px; transition: background 0.2s; }
         .btn-volver:hover { background: #1e293b; }
 
         #toast { position: fixed; bottom: 25px; right: 25px; background: #10b981; color: white; padding: 14px 24px; border-radius: 12px; font-weight: 700; font-size: 13.5px; box-shadow: 0 10px 25px rgba(16,185,129,0.3); display: none; z-index: 3000; animation: slideUp 0.3s ease; }
-        
         .categorias-bar { display: flex; gap: 10px; margin-bottom: 25px; flex-wrap: wrap; }
         .cat-btn { background: white; border: 1.5px solid var(--border); padding: 9px 18px; border-radius: 30px; font-weight: 700; font-size: 12.5px; cursor: pointer; color: var(--text-muted); transition: all 0.2s ease; box-shadow: var(--shadow-sm); }
         .cat-btn:hover { border-color: var(--primary); color: var(--primary); }
@@ -122,96 +85,56 @@
         .rastreo-box input { flex: 1; padding: 10px 14px; border: 1.5px solid var(--border); border-radius: 8px; font-size: 13px; outline: none; }
         .rastreo-box input:focus { border-color: var(--primary); }
         .rastreo-box button { padding: 10px 18px; background: #0f172a; color: white; border: none; border-radius: 8px; font-weight: 700; cursor: pointer; font-size: 13px; }
-        
-        /* TARJETAS DE PRODUCTOS CON EFECTO FLOTANTE 3D */
-        .grid-productos { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 22px; }
-        
-        .card { 
-            background: var(--card-bg); 
-            border-radius: var(--radius-lg); 
-            padding: 16px; 
-            border: 1px solid var(--border); 
-            display: flex; 
-            flex-direction: column; 
-            justify-content: space-between; 
-            box-shadow: var(--shadow-sm); 
-            transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1); 
-            position: relative; 
-            overflow: hidden; 
-        }
-        .card:hover { 
-            transform: translateY(-8px); 
-            box-shadow: 0 22px 40px -12px rgba(99, 102, 241, 0.25); 
-            border-color: #cbd5e1; 
-        }
-        
-        .card-img-wrapper { 
-            position: relative; 
-            width: 100%; 
-            height: 190px; 
-            border-radius: var(--radius-md); 
-            overflow: hidden; 
-            margin-bottom: 14px; 
-            background: #f1f5f9; 
-            box-shadow: inset 0 2px 4px rgba(0,0,0,0.02);
-        }
-        
-        .card-img-wrapper img { 
-            width: 100%; 
-            height: 100%; 
-            object-fit: cover; 
-            transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.5s ease; 
-        }
-        
-        .card:hover .card-img-wrapper img { 
-            transform: scale(1.09) translateY(-2px); 
-        }
 
+        .grid-productos { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 22px; }
+        .card { background: var(--card-bg); border-radius: var(--radius-lg); padding: 16px; border: 1px solid var(--border); display: flex; flex-direction: column; justify-content: space-between; box-shadow: var(--shadow-sm); transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1); position: relative; overflow: hidden; }
+        .card:hover { transform: translateY(-8px); box-shadow: 0 22px 40px -12px rgba(99, 102, 241, 0.25); border-color: #cbd5e1; }
+        .card-img-wrapper { position: relative; width: 100%; height: 190px; border-radius: var(--radius-md); overflow: hidden; margin-bottom: 14px; background: #f1f5f9; }
+        .card-img-wrapper img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1); }
+        .card:hover .card-img-wrapper img { transform: scale(1.09) translateY(-2px); }
         .card h3 { margin: 8px 0; font-size: 16.5px; font-weight: 800; color: var(--text); line-height: 1.3; }
-        
         .rango-box { font-size: 11.5px; color: var(--text-muted); background: #f8fafc; padding: 10px 12px; border-radius: 8px; margin-bottom: 14px; border: 1px solid var(--border); }
         .rango-box ul { margin: 4px 0 0 0; padding-left: 14px; }
-        .rango-box li { margin-bottom: 2px; }
+        .badge-etiqueta { position: absolute; top: 12px; left: 12px; background: linear-gradient(135deg, #f59e0b, #d97706); color: white; font-size: 10px; font-weight: 800; padding: 5px 10px; border-radius: 20px; z-index: 2; text-transform: uppercase; }
+        .btn-personalizar { background: var(--primary); color: white; border: none; padding: 12px; border-radius: 10px; font-weight: 700; cursor: pointer; width: 100%; font-size: 13.5px; transition: all 0.2s; }
+        .btn-personalizar:hover { background: var(--primary-hover); }
 
-        .badge-etiqueta { position: absolute; top: 12px; left: 12px; background: linear-gradient(135deg, #f59e0b, #d97706); color: white; font-size: 10px; font-weight: 800; padding: 5px 10px; border-radius: 20px; z-index: 2; box-shadow: 0 4px 10px rgba(0,0,0,0.15); text-transform: uppercase; letter-spacing: 0.5px; }
-
-        .btn-personalizar { background: var(--primary); color: white; border: none; padding: 12px; border-radius: 10px; font-weight: 700; cursor: pointer; width: 100%; font-size: 13.5px; transition: all 0.2s; box-shadow: 0 4px 10px rgba(99,102,241,0.2); }
-        .btn-personalizar:hover { background: var(--primary-hover); transform: translateY(-1px); box-shadow: 0 6px 15px rgba(99,102,241,0.3); }
-
-        /* MODAL CON GLASSMORPHISM Y DISEÑO PULIDO */
-        .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(15, 23, 42, 0.6); z-index: 2500; align-items: center; justify-content: center; backdrop-filter: blur(8px); animation: fadeIn 0.25s ease; }
-        .modal-content { background: white; padding: 30px; border-radius: 24px; width: 90%; max-width: 450px; box-shadow: var(--shadow-lg); position: relative; max-height: 88vh; overflow-y: auto; animation: scaleUp 0.3s cubic-bezier(0.16, 1, 0.3, 1); border: 1px solid var(--border); }
-        
-        .modal-close { position: absolute; top: 20px; right: 20px; background: #f1f5f9; border: none; width: 34px; height: 34px; border-radius: 50%; font-weight: bold; cursor: pointer; font-size: 18px; color: #64748b; transition: all 0.2s; display: flex; align-items: center; justify-content: center; }
-        .modal-close:hover { background: #e2e8f0; color: #0f172a; transform: rotate(90deg); }
-
+        .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(15, 23, 42, 0.6); z-index: 2500; align-items: center; justify-content: center; backdrop-filter: blur(8px); }
+        .modal-content { background: white; padding: 30px; border-radius: 24px; width: 90%; max-width: 450px; box-shadow: var(--shadow-lg); position: relative; max-height: 88vh; overflow-y: auto; border: 1px solid var(--border); }
+        .modal-close { position: absolute; top: 20px; right: 20px; background: #f1f5f9; border: none; width: 34px; height: 34px; border-radius: 50%; font-weight: bold; cursor: pointer; font-size: 18px; color: #64748b; }
         .form-mini { display: flex; flex-direction: column; gap: 14px; }
-        .form-mini label { font-size: 12px; font-weight: 700; color: #334155; margin-bottom: 5px; display: flex; align-items: center; justify-content: space-between; gap: 6px; }
-        .form-mini input[type="text"], .form-mini input[type="number"], .form-mini select, .form-mini textarea { width: 100%; padding: 11px 14px; border: 1.5px solid var(--border); border-radius: 10px; font-family: inherit; font-size: 13px; box-sizing: border-box; outline: none; transition: all 0.2s; background: #f8fafc; }
-        .form-mini input:focus, .form-mini select:focus, .form-mini textarea:focus { border-color: var(--primary); background: white; box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.12); }
-
-        .file-upload-box { border: 2px dashed #cbd5e1; border-radius: 12px; padding: 14px; text-align: center; background: #f8fafc; cursor: pointer; transition: all 0.2s; }
-        .file-upload-box:hover { border-color: var(--primary); background: #eff6ff; }
-
+        .form-mini label { font-size: 12px; font-weight: 700; color: #334155; margin-bottom: 5px; display: flex; justify-content: space-between; }
+        .form-mini input[type="text"], .form-mini input[type="number"], .form-mini select, .form-mini textarea { width: 100%; padding: 11px 14px; border: 1.5px solid var(--border); border-radius: 10px; font-family: inherit; font-size: 13px; box-sizing: border-box; background: #f8fafc; }
+        .file-upload-box { border: 2px dashed #cbd5e1; border-radius: 12px; padding: 14px; text-align: center; background: #f8fafc; cursor: pointer; }
         .preview-precio-box { background: linear-gradient(135deg, #f8fafc, #e0e7ff); padding: 16px; border-radius: 14px; border: 1px solid #c7d2fe; margin: 18px 0; text-align: center; }
-        
-        /* SIDEBAR CARRITO */
+
         .sidebar { background: white; border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 22px; height: fit-content; position: sticky; top: 20px; box-shadow: var(--shadow-sm); }
-        .sidebar h2 { font-size: 17px; font-weight: 800; margin-top: 0; border-bottom: 2px solid #f1f5f9; padding-bottom: 10px; color: var(--text); }
+        .sidebar h2 { font-size: 17px; font-weight: 800; margin-top: 0; border-bottom: 2px solid #f1f5f9; padding-bottom: 10px; }
         .cart-item { padding: 12px 0; border-bottom: 1px solid var(--border); font-size: 12.5px; display: flex; justify-content: space-between; align-items: center; }
         .cart-controls { display: flex; align-items: center; gap: 6px; margin-top: 5px; }
-        .cart-controls button { background: #f1f5f9; border: 1px solid var(--border); width: 24px; height: 24px; border-radius: 6px; font-weight: bold; cursor: pointer; transition: background 0.2s; }
-        .cart-controls button:hover { background: #e2e8f0; }
-        .cart-total { font-size: 20px; font-weight: 800; color: var(--text); margin: 18px 0; text-align: right; }
-        
+        .cart-controls button { background: #f1f5f9; border: 1px solid var(--border); width: 24px; height: 24px; border-radius: 6px; font-weight: bold; cursor: pointer; }
+        .cart-total { font-size: 20px; font-weight: 800; margin: 18px 0; text-align: right; }
         .checkout-form { display: flex; flex-direction: column; gap: 12px; margin-top: 15px; border-top: 2px solid #f1f5f9; padding-top: 15px; }
         .info-pago-box { font-size: 11.5px; background: #eff6ff; padding: 12px; border-radius: 10px; border: 1px solid #bfdbfe; color: #1e3a8a; display: none; margin-top: 4px; }
-        .btn-checkout { background: #10b981; color: white; border: none; padding: 14px; border-radius: 10px; font-weight: 800; cursor: pointer; width: 100%; font-size: 14.5px; transition: all 0.2s; box-shadow: 0 4px 12px rgba(16,185,129,0.25); }
-        .btn-checkout:hover { background: #059669; transform: translateY(-1px); box-shadow: 0 6px 18px rgba(16,185,129,0.35); }
+        .btn-checkout { background: #10b981; color: white; border: none; padding: 14px; border-radius: 10px; font-weight: 800; cursor: pointer; width: 100%; font-size: 14.5px; }
+
+        /* WIDGET MOTOR IA PROPIO KROMANTRA */
+        #km-agent-btn{position:fixed;right:20px;bottom:20px;z-index:2600;padding:12px 16px;border-radius:999px;border:none;background:#4f46e5;color:#fff;font-weight:700;cursor:pointer;box-shadow:0 10px 25px rgba(79,70,229,.35)}
+        #km-agent-box{position:fixed;right:20px;bottom:76px;width:360px;max-width:calc(100vw - 32px);max-height:76vh;display:none;flex-direction:column;background:#ffffff;color:#0f172a;border:1px solid #e2e8f0;border-radius:18px;overflow:hidden;z-index:2600;box-shadow:0 20px 45px rgba(15,23,42,.25)}
+        #km-agent-box.open{display:flex}
+        .km-hdr{padding:12px 14px;background:#4f46e5;color:#fff;display:flex;justify-content:space-between;align-items:center;font-weight:700}
+        .km-draft{padding:8px 12px;background:#f8fafc;border-bottom:1px solid #e2e8f0;font-size:12px;color:#334155}
+        .km-msgs{padding:12px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;flex:1}
+        .km-msg{padding:9px 11px;border-radius:12px;font-size:13px;line-height:1.4;max-width:88%}
+        .km-msg.user{align-self:flex-end;background:#4f46e5;color:#fff}
+        .km-msg.bot{align-self:flex-start;background:#f1f5f9;color:#0f172a}
+        .km-bar{padding:8px 10px;border-top:1px solid #e2e8f0;display:flex;gap:6px}
+        .km-bar input{flex:1;padding:8px 10px;border-radius:10px;border:1px solid #cbd5e1;font-size:13px}
+        .km-bar button,.km-confirm{padding:8px 12px;border-radius:10px;border:none;background:#10b981;color:#fff;font-weight:700;cursor:pointer}
+        .km-confirm{margin:0 10px 10px;display:none}
     </style>
 </head>
 <body>
-    <!-- PANTALLA DE CARGA INICIAL -->
     <div id="pantalla-carga">
         <img src="logo.jpg" alt="Kromantra Logo" onerror="this.style.display='none'">
         <h2>Kromantra</h2>
@@ -243,38 +166,25 @@
                 <h2>👋 Nuestra Esencia</h2>
                 <p id="lbl-quienes" style="font-size: 15px; color: #475569; line-height: 1.6; margin: 0;">Somos un negocio dedicado a crear piezas personalizadas con alta precisión.</p>
             </div>
-
             <div class="info-card">
                 <h2>🛠️ Materiales y Precisión</h2>
-                <div class="materiales-grid" id="materiales-container">
-                    <div class="material-item"><b>Cargando...</b></div>
-                </div>
+                <div class="materiales-grid" id="materiales-container"><div class="material-item"><b>Cargando...</b></div></div>
             </div>
-
             <div class="info-card">
                 <h2>✨ Galería de Trabajos</h2>
-                <div class="galeria-grid" id="galeria-container">
-                    <p style="color:#64748b; font-size:13px;">Cargando galería...</p>
-                </div>
+                <div class="galeria-grid" id="galeria-container"><p style="color:#64748b; font-size:13px;">Cargando galería...</p></div>
             </div>
-
             <div class="info-card">
                 <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #e2e8f0; padding-bottom: 10px; margin-bottom: 20px;">
                     <h2 style="margin: 0; border: none; padding: 0;">⭐ Reseñas de Clientes</h2>
                     <button onclick="abrirModalResena()" style="background:var(--primary); color:white; border:none; padding:8px 14px; border-radius:8px; font-size:12px; cursor:pointer; font-weight:700;">Dejar Reseña ✍️</button>
                 </div>
-                <div class="resenas-grid" id="resenas-container">
-                    <p style="color:#64748b; font-size:13px;">Cargando opiniones...</p>
-                </div>
+                <div class="resenas-grid" id="resenas-container"><p style="color:#64748b; font-size:13px;">Cargando opiniones...</p></div>
             </div>
-
             <div class="info-card" style="text-align: center;">
                 <h2>🕒 Horarios de Atención</h2>
-                <div id="lbl-horarios" style="font-size: 16px; color: #475569; font-weight: 500; margin-top: 10px;">
-                    Lunes a Sábado: 10:00 am - 7:00 pm
-                </div>
+                <div id="lbl-horarios" style="font-size: 16px; color: #475569; font-weight: 500; margin-top: 10px;">Lunes a Sábado: 10:00 am - 7:00 pm</div>
             </div>
-
             <div class="info-card" style="text-align: center; padding: 20px;">
                 <h2 style="border: none; margin-bottom: 10px;">¡Síguenos en Redes!</h2>
                 <div style="display: flex; justify-content: center; gap: 15px; margin-top: 10px;">
@@ -285,7 +195,6 @@
         </div>
     </div>
 
-    <!-- MODAL DE RESEÑA -->
     <div id="modal-resena" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); z-index:2500; align-items:center; justify-content:center; backdrop-filter:blur(4px);">
         <div style="background:white; padding:25px; border-radius:16px; width:90%; max-width:400px; box-shadow:var(--shadow-lg);">
             <h3 style="margin-top:0; color:#1e293b; font-size:18px;">Escribe tu Reseña</h3>
@@ -301,25 +210,21 @@
         </div>
     </div>
 
-    <!-- MODAL DE PERSONALIZACIÓN -->
     <div id="modal-personalizar" class="modal-overlay">
         <div class="modal-content">
             <button class="modal-close" onclick="cerrarModalPersonalizacion()">×</button>
             <h3 id="modal-prod-nombre" style="margin:0 0 4px 0; color:#0f172a; font-size:20px; font-weight:800;">Personalizar Producto</h3>
             <div id="modal-prod-info" style="font-size:12px; font-weight:700; color:var(--primary); margin-bottom:14px;"></div>
-            
             <div class="form-mini">
                 <div>
                     <label>📦 Cantidad deseada:</label>
                     <input type="number" id="modal-cant" value="1" min="1" oninput="actualizarPrecioModal()">
                     <div id="modal-stock-aviso" style="font-size:11px; margin-top:3px; font-weight:600;"></div>
                 </div>
-
                 <div>
                     <label>✍️ Texto Personalizado: <span id="contador-caracteres" style="color:#64748b; font-weight:normal;">0/30</span></label>
                     <input type="text" id="modal-texto" maxlength="30" placeholder="Ej. Nombre o fecha" oninput="actualizarContadorTexto(this)">
                 </div>
-
                 <div>
                     <label>🔤 Estilo de Tipografía:</label>
                     <select id="modal-fuente" onchange="actualizarVistaPreviaTipografia()">
@@ -328,16 +233,14 @@
                         <option value="Courier New, monospace">Vintage / Máquina</option>
                         <option value="Brush Script MT, cursive">Cursiva / Artística</option>
                     </select>
-                    <div id="preview-tipografia-box" style="margin-top:6px; padding:10px; background:#ffffff; border:1.5px solid var(--border); border-radius:10px; text-align:center; box-shadow: inset 0 1px 3px rgba(0,0,0,0.02);">
+                    <div id="preview-tipografia-box" style="margin-top:6px; padding:10px; background:#ffffff; border:1.5px solid var(--border); border-radius:10px; text-align:center;">
                         <span id="texto-preview-salida" style="font-size:15px; color:#1e293b; font-weight:600;">Vista previa del texto</span>
                     </div>
                 </div>
-
                 <div>
                     <label>📝 Instrucciones especiales para el taller:</label>
-                    <textarea id="modal-notas" rows="2" placeholder="Ej. Centrar el logotipo, usar tipografía grande..."></textarea>
+                    <textarea id="modal-notas" rows="2" placeholder="Ej. Centrar el logotipo..."></textarea>
                 </div>
-
                 <div>
                     <label>🖼️ Logotipo o Imagen de referencia:</label>
                     <div class="file-upload-box" onclick="document.getElementById('modal-archivo').click()">
@@ -347,16 +250,12 @@
                     <input type="hidden" id="modal-base64">
                 </div>
             </div>
-
             <div class="preview-precio-box">
-                <span style="font-size:10.5px; font-weight:800; color:#64748b; text-transform:uppercase; letter-spacing:0.8px; display:block; margin-bottom:2px;">Total Calculado</span>
+                <span style="font-size:10.5px; font-weight:800; color:#64748b; text-transform:uppercase; display:block; margin-bottom:2px;">Total Calculado</span>
                 <div id="modal-preview-precio" style="font-size:24px; font-weight:800; color:var(--primary);">$0.00</div>
                 <div id="modal-rango-info" style="font-size:11.5px; color:#64748b; margin-top:2px; font-weight:600;"></div>
             </div>
-
-            <button id="btn-agregar-carrito" class="btn-personalizar" onclick="agregarDesdeModal()" style="padding:14px; font-size:14.5px; border-radius:12px;">
-                🛒 Agregar al Carrito
-            </button>
+            <button id="btn-agregar-carrito" class="btn-personalizar" onclick="agregarDesdeModal()" style="padding:14px; font-size:14.5px; border-radius:12px;">🛒 Agregar al Carrito</button>
         </div>
     </div>
 
@@ -364,15 +263,8 @@
         <div class="main-content">
             <div><button class="btn-volver" onclick="cerrarCatalogo()">← Volver al Inicio</button></div>
             <div class="rastreo-box"><input type="text" id="inputRastreo" placeholder="🔍 Folio o Teléfono..."><button onclick="consultarPedido()">Buscar</button></div>
-            
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-top:10px;">
-                <h2 style="font-size: 20px; font-weight: 800; margin: 0; color: var(--text);">📦 Catálogo Oficial</h2>
-            </div>
-            
-            <div class="categorias-bar" id="categorias-bar">
-                <button class="cat-btn active" onclick="filtrarCategoria('todos', this)">Todos</button>
-            </div>
-
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-top:10px;"><h2 style="font-size: 20px; font-weight: 800; margin: 0;">📦 Catálogo Oficial</h2></div>
+            <div class="categorias-bar" id="categorias-bar"><button class="cat-btn active" onclick="filtrarCategoria('todos', this)">Todos</button></div>
             <div id="catalogo" class="grid-productos"><p>Cargando productos...</p></div>
         </div>
         <div class="sidebar">
@@ -381,9 +273,9 @@
             <div class="cart-total" id="cart-total-general">Total: $0.00</div>
             <div class="checkout-form">
                 <h3 style="margin: 0 0 5px 0; font-size: 13.5px; font-weight:700;">👤 Datos de Contacto</h3>
-                <div><label style="font-size:12px; font-weight:600; color:#475569;">Nombre:</label><input type="text" id="cli-nombre" style="width:100%; padding:9px; border:1px solid var(--border); border-radius:8px; outline:none;"></div>
-                <div><label style="font-size:12px; font-weight:600; color:#475569;">Teléfono:</label><input type="text" id="cli-telefono" style="width:100%; padding:9px; border:1px solid var(--border); border-radius:8px; outline:none;"></div>
-                <div><label style="font-size:12px; font-weight:600; color:#475569;">Método de Pago:</label><select id="cli-metodo-pago" onchange="mostrarDatosPago()" style="width:100%; padding:9px; border:1px solid var(--border); border-radius:8px; outline:none;"><option value="Efectivo / Al Recoger">💵 Efectivo / Al Recoger</option><option value="Tarjeta / Transferencia">💳 Tarjeta / Transferencia</option></select></div>
+                <div><label style="font-size:12px; font-weight:600; color:#475569;">Nombre:</label><input type="text" id="cli-nombre" style="width:100%; padding:9px; border:1px solid var(--border); border-radius:8px;"></div>
+                <div><label style="font-size:12px; font-weight:600; color:#475569;">Teléfono:</label><input type="text" id="cli-telefono" style="width:100%; padding:9px; border:1px solid var(--border); border-radius:8px;"></div>
+                <div><label style="font-size:12px; font-weight:600; color:#475569;">Método de Pago:</label><select id="cli-metodo-pago" onchange="mostrarDatosPago()" style="width:100%; padding:9px; border:1px solid var(--border); border-radius:8px;"><option value="Efectivo / Al Recoger">💵 Efectivo / Al Recoger</option><option value="Tarjeta / Transferencia">💳 Tarjeta / Transferencia</option></select></div>
                 <div id="info-pago-div" class="info-pago-box">
                     <div style="background: white; padding: 10px; border-radius: 8px; border: 1px solid #bfdbfe; font-family: monospace; font-size: 11px;">
                         <b>Banco:</b> <span id="banco-txt">BBVA</span><br>
@@ -396,26 +288,37 @@
         </div>
     </div>
 
+    <!-- Widget Motor IA Propio Kromantra -->
+    <button id="km-agent-btn" type="button">🤖 Asistente IA</button>
+    <section id="km-agent-box" aria-label="Asistente Kromantra">
+        <div class="km-hdr">
+            <span>Asistente Kromantra</span>
+            <button id="km-close" type="button" style="background:none;border:none;color:#fff;cursor:pointer;font-size:16px">✕</button>
+        </div>
+        <div id="km-draft" class="km-draft">Borrador vacío: dime qué producto y cuántas piezas buscas.</div>
+        <div id="km-msgs" class="km-msgs">
+            <div class="km-msg bot">Hola, armemos tu pedido aquí mismo. ¿Qué quieres personalizar hoy?</div>
+        </div>
+        <button id="km-confirm" class="km-confirm" type="button">Confirmar pedido y generar folio</button>
+        <form id="km-form" class="km-bar">
+            <input id="km-input" type="text" placeholder="Ej. 40 tazas y 20 termos..." autocomplete="off" required />
+            <button type="submit">Enviar</button>
+        </form>
+    </section>
+
     <script>
         let configGlobal = { whatsapp: '525514494333', tarjeta: '4152314063676335', titular: 'Carolina Perez Mendez', banco: 'BBVA' };
         let carrito = [], productosGlobal = [], categoriaSeleccionada = 'todos', productoSeleccionadoIndex = null;
 
-        // Ocultar pantalla de carga inicial al cargar la página
         window.addEventListener('load', () => {
             const pantallaCarga = document.getElementById('pantalla-carga');
             if (pantallaCarga) {
-                setTimeout(() => {
-                    pantallaCarga.style.opacity = '0';
-                    pantallaCarga.style.visibility = 'hidden';
-                }, 800);
+                setTimeout(() => { pantallaCarga.style.opacity = '0'; pantallaCarga.style.visibility = 'hidden'; }, 800);
             }
         });
 
         async function inicializar() {
-            cargarConfiguracion();
-            cargarCatalogo();
-            cargarResenas();
-
+            cargarConfiguracion(); cargarCatalogo(); cargarResenas();
             setInterval(async () => {
                 try {
                     const res = await fetch('/api/productos');
@@ -423,9 +326,7 @@
                     if (JSON.stringify(nuevos) !== JSON.stringify(productosGlobal)) {
                         productosGlobal = nuevos;
                         actualizarBarraCategorias();
-                        if (document.getElementById('modal-personalizar').style.display !== 'flex') {
-                            renderizarProductosFiltrados();
-                        }
+                        if (document.getElementById('modal-personalizar').style.display !== 'flex') renderizarProductosFiltrados();
                     }
                 } catch (e) {}
             }, 10000);
@@ -435,26 +336,22 @@
             try {
                 const res = await fetch('/api/config');
                 const data = await res.json();
-                if(data && Object.keys(data).length > 0) {
+                if (data && Object.keys(data).length > 0) {
                     configGlobal = data;
-                    if(data.titulo) { document.getElementById('page-title').innerText = `${data.titulo} | Regalos y Mayoreo`; document.getElementById('lbl-titulo').innerText = data.titulo; }
-                    if(data.subtitulo) document.getElementById('lbl-subtitulo').innerText = data.subtitulo;
-                    if(data.quienesSomos) document.getElementById('lbl-quienes').innerText = data.quienesSomos;
-                    if(data.banco) document.getElementById('banco-txt').innerText = data.banco;
-                    if(data.tarjeta) document.getElementById('tarjeta-txt').innerText = data.tarjeta;
-                    if(data.titular) document.getElementById('titular-txt').innerText = data.titular;
-                    if(data.tiempoElaboracion) document.getElementById('lbl-tiempo').innerText = `⏱ Tiempo de elaboración: ${data.tiempoElaboracion}`;
-                    if(data.horarios) document.getElementById('lbl-horarios').innerText = data.horarios;
-                    if(data.instagram) document.getElementById('link-instagram').href = data.instagram;
-                    if(data.tiktok) document.getElementById('link-tiktok').href = data.tiktok;
-                    if (data.materiales && data.materiales.length > 0) {
-                        document.getElementById('materiales-container').innerHTML = data.materiales.map(m => `<div class="material-item"><b>${m.titulo || ''}</b><span>${m.descripcion || ''}</span></div>`).join('');
-                    }
-                    if (data.galeria && data.galeria.length > 0) {
-                        document.getElementById('galeria-container').innerHTML = data.galeria.map(url => `<img src="${url || 'https://via.placeholder.com/400'}" alt="Trabajo" class="galeria-img" onerror="this.src='https://via.placeholder.com/400?text=Sin+Imagen'">`).join('');
-                    }
+                    if (data.titulo) { document.getElementById('page-title').innerText = `${data.titulo} | Regalos y Mayoreo`; document.getElementById('lbl-titulo').innerText = data.titulo; }
+                    if (data.subtitulo) document.getElementById('lbl-subtitulo').innerText = data.subtitulo;
+                    if (data.quienesSomos) document.getElementById('lbl-quienes').innerText = data.quienesSomos;
+                    if (data.banco) document.getElementById('banco-txt').innerText = data.banco;
+                    if (data.tarjeta) document.getElementById('tarjeta-txt').innerText = data.tarjeta;
+                    if (data.titular) document.getElementById('titular-txt').innerText = data.titular;
+                    if (data.tiempoElaboracion) document.getElementById('lbl-tiempo').innerText = `⏱ Tiempo de elaboración: ${data.tiempoElaboracion}`;
+                    if (data.horarios) document.getElementById('lbl-horarios').innerText = data.horarios;
+                    if (data.instagram) document.getElementById('link-instagram').href = data.instagram;
+                    if (data.tiktok) document.getElementById('link-tiktok').href = data.tiktok;
+                    if (data.materiales?.length) document.getElementById('materiales-container').innerHTML = data.materiales.map(m => `<div class="material-item"><b>${m.titulo || ''}</b><span>${m.descripcion || ''}</span></div>`).join('');
+                    if (data.galeria?.length) document.getElementById('galeria-container').innerHTML = data.galeria.map(url => `<img src="${url || 'https://via.placeholder.com/400'}" alt="Trabajo" class="galeria-img">`).join('');
                 }
-            } catch (e) { console.log("Configuración local predeterminada"); }
+            } catch (e) {}
         }
 
         async function cargarResenas() {
@@ -462,18 +359,9 @@
                 const res = await fetch('/api/resenas');
                 const resenas = await res.json();
                 const container = document.getElementById('resenas-container');
-                if(resenas.length === 0) { container.innerHTML = '<p style="color:#64748b; font-size:13px;">Aún no hay reseñas registradas.</p>'; return; }
-                container.innerHTML = resenas.map(r => `
-                    <div class="resena-card">
-                        <div style="display:flex; justify-content:space-between; margin-bottom:5px;">
-                            <b>${r.nombre}</b>
-                            <span style="color:#eab308;">${'⭐'.repeat(r.estrellas)}</span>
-                        </div>
-                        <p style="margin:0; color:#475569;">"${r.comentario}"</p>
-                        <span style="font-size:10px; color:#94a3b8; display:block; margin-top:6px;">${r.fecha}</span>
-                    </div>
-                `).join('');
-            } catch (e) { document.getElementById('resenas-container').innerHTML = '<p style="color:red; font-size:13px;">Error al cargar reseñas.</p>'; }
+                if (!resenas.length) { container.innerHTML = '<p style="color:#64748b; font-size:13px;">Aún no hay reseñas registradas.</p>'; return; }
+                container.innerHTML = resenas.map(r => `<div class="resena-card"><div style="display:flex; justify-content:space-between; margin-bottom:5px;"><b>${r.nombre}</b><span style="color:#eab308;">${'⭐'.repeat(r.estrellas)}</span></div><p style="margin:0; color:#475569;">"${r.comentario}"</p><span style="font-size:10px; color:#94a3b8; display:block; margin-top:6px;">${r.fecha}</span></div>`).join('');
+            } catch (e) {}
         }
 
         function abrirModalResena() { document.getElementById('modal-resena').style.display = 'flex'; }
@@ -484,32 +372,17 @@
             const nombre = document.getElementById('res-nombre').value.trim();
             const estrellas = parseInt(document.getElementById('res-estrellas').value);
             const comentario = document.getElementById('res-comentario').value.trim();
-            try {
-                const res = await fetch('/api/resenas', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ nombre, estrellas, comentario }) });
-                const data = await res.json();
-                if(data.exito) {
-                    alert('¡Gracias por tu reseña!');
-                    cerrarModalResena();
-                    document.getElementById('res-nombre').value = '';
-                    document.getElementById('res-comentario').value = '';
-                    cargarResenas();
-                } else { alert('Error al enviar reseña.'); }
-            } catch (err) { alert('Error de conexión.'); }
+            const res = await fetch('/api/resenas', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ nombre, estrellas, comentario }) });
+            const data = await res.json();
+            if (data.exito) { alert('¡Gracias por tu reseña!'); cerrarModalResena(); cargarResenas(); }
         }
 
-        function abrirCatalogo() { 
-            document.getElementById('vista-inicio').style.display = 'none'; 
-            document.getElementById('vista-catalogo').classList.add('catalogo-activo'); 
-            cargarConfiguracion();
-            cargarCatalogo();
-            window.scrollTo(0, 0); 
-        }
-
+        function abrirCatalogo() { document.getElementById('vista-inicio').style.display = 'none'; document.getElementById('vista-catalogo').classList.add('catalogo-activo'); cargarConfiguracion(); cargarCatalogo(); window.scrollTo(0, 0); }
         function cerrarCatalogo() { document.getElementById('vista-catalogo').classList.remove('catalogo-activo'); document.getElementById('vista-inicio').style.display = 'block'; window.scrollTo(0, 0); }
 
         async function cargarCatalogo() {
             try {
-                const res = await fetch('/api/productos'); 
+                const res = await fetch('/api/productos');
                 productosGlobal = await res.json();
                 actualizarBarraCategorias();
                 renderizarProductosFiltrados();
@@ -520,374 +393,176 @@
             const mapCategorias = new Map();
             productosGlobal.forEach(p => {
                 const catOriginal = (p.categoria || 'Grabado láser').trim();
-                const catKey = catOriginal.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-                if (!mapCategorias.has(catKey)) {
-                    mapCategorias.set(catKey, catOriginal);
-                }
+                const catKey = catOriginal.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+                if (!mapCategorias.has(catKey)) mapCategorias.set(catKey, catOriginal);
             });
-
             const bar = document.getElementById('categorias-bar');
             let html = `<button class="cat-btn ${categoriaSeleccionada === 'todos' ? 'active' : ''}" onclick="filtrarCategoria('todos', this)">Todos</button>`;
-            
             mapCategorias.forEach((displayLabel, catKey) => {
-                const isActive = categoriaSeleccionada === catKey ? 'active' : '';
-                html += `<button class="cat-btn ${isActive}" onclick="filtrarCategoria('${catKey}', this)">${displayLabel}</button>`;
+                html += `<button class="cat-btn ${categoriaSeleccionada === catKey ? 'active' : ''}" onclick="filtrarCategoria('${catKey}', this)">${displayLabel}</button>`;
             });
             bar.innerHTML = html;
         }
 
-        function filtrarCategoria(cat, btn) {
-            categoriaSeleccionada = cat;
-            document.querySelectorAll('.cat-btn').forEach(b => b.classList.remove('active'));
-            btn.classList.add('active');
-            renderizarProductosFiltrados();
-        }
+        function filtrarCategoria(cat, btn) { categoriaSeleccionada = cat; document.querySelectorAll('.cat-btn').forEach(b => b.classList.remove('active')); btn.classList.add('active'); renderizarProductosFiltrados(); }
 
         function renderizarProductosFiltrados() {
             const container = document.getElementById('catalogo');
             const filtrados = categoriaSeleccionada === 'todos' ? productosGlobal : productosGlobal.filter(p => {
-                const catOriginal = (p.categoria || 'Grabado láser').trim();
-                const catKey = catOriginal.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+                const catKey = (p.categoria || 'Grabado láser').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
                 return catKey === categoriaSeleccionada;
             });
-            
-            if (filtrados.length === 0) { container.innerHTML = '<p style="color:#64748b;">No hay productos en esta categoría.</p>'; return; }
-            
-            container.innerHTML = filtrados.map((p) => {
+            if (!filtrados.length) { container.innerHTML = '<p style="color:#64748b;">No hay productos en esta categoría.</p>'; return; }
+            container.innerHTML = filtrados.map(p => {
                 const index = productosGlobal.findIndex(prod => prod.id === p.id);
-                const rangosHTML = p.rangos && p.rangos.length > 0 ? p.rangos.map((r, idx) => {
-                    let etiquetaRango = (idx === (p.rangos.length - 1) || r.max >= 9999) ? `${r.min}+ pzas` : `${r.min}-${r.max} pzas`;
-                    let valPrecio = typeof r.precio === 'number' ? `$${r.precio} c/u` : r.precio;
-                    return `<li>${etiquetaRango}: <b>${valPrecio}</b></li>`;
-                }).join('') : '';
-
-                const stockNum = p.stock !== undefined ? p.stock : 0;
-                const badgeHTML = p.badge ? `<span class="badge-etiqueta">${p.badge}</span>` : '';
-                
-                return `
-                    <div class="card">
-                        ${badgeHTML}
-                        <div>
-                            <div class="card-img-wrapper">
-                                <img src="${p.imagen || 'https://via.placeholder.com/300'}" alt="${p.nombre}">
-                            </div>
-                            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-                                <span style="font-size:10px; background:#e0e7ff; color:#3730a3; padding:3px 8px; border-radius:6px; font-weight:700;">${p.categoria ? p.categoria.trim() : 'Grabado láser'}</span>
-                                <span style="font-size:10px; background:${stockNum > 0 ? '#d1fae5' : '#fee2e2'}; color:${stockNum > 0 ? '#065f46' : '#991b1b'}; padding:3px 8px; border-radius:6px; font-weight:700;">${stockNum} disp.</span>
-                            </div>
-                            <h3>${p.nombre}</h3>
-                            <div class="rango-box"><b>Mayoreo / Precios:</b><ul>${rangosHTML}</ul></div>
-                        </div>
-                        <div>
-                            <button class="btn-personalizar" onclick="abrirModalPersonalizacion(${index})">✨ Personalizar y Agregar</button>
-                        </div>
-                    </div>
-                `;
+                const rangosHTML = (p.rangos || []).map((r, idx) => {
+                    const etiqueta = (idx === p.rangos.length - 1 || r.max >= 9999) ? `${r.min}+ pzas` : `${r.min}-${r.max} pzas`;
+                    const val = typeof r.precio === 'number' ? `$${r.precio} c/u` : r.precio;
+                    return `<li>${etiqueta}: <b>${val}</b></li>`;
+                }).join('');
+                const stockNum = p.stock ?? 0;
+                return `<div class="card"><div><div class="card-img-wrapper"><img src="${p.imagen || 'https://via.placeholder.com/300'}" alt="${p.nombre}"></div><div style="display:flex; justify-content:space-between; margin-bottom:6px;"><span style="font-size:10px; background:#e0e7ff; color:#3730a3; padding:3px 8px; border-radius:6px; font-weight:700;">${p.categoria || 'Grabado láser'}</span><span style="font-size:10px; background:${stockNum > 0 ? '#d1fae5' : '#fee2e2'}; color:${stockNum > 0 ? '#065f46' : '#991b1b'}; padding:3px 8px; border-radius:6px; font-weight:700;">${stockNum} disp.</span></div><h3>${p.nombre}</h3><div class="rango-box"><b>Mayoreo / Precios:</b><ul>${rangosHTML}</ul></div></div><button class="btn-personalizar" onclick="abrirModalPersonalizacion(${index})">✨ Personalizar y Agregar</button></div>`;
             }).join('');
         }
 
-        function actualizarContadorTexto(input) {
-            const txt = input.value;
-            document.getElementById('contador-caracteres').innerText = `${txt.length}/30`;
-            const salida = document.getElementById('texto-preview-salida');
-            salida.innerText = txt.trim() === '' ? 'Vista previa del texto' : txt;
-        }
-
-        function actualizarVistaPreviaTipografia() {
-            const fuenteSeleccionada = document.getElementById('modal-fuente').value;
-            document.getElementById('texto-preview-salida').style.fontFamily = fuenteSeleccionada;
-        }
-
+        function actualizarContadorTexto(input) { document.getElementById('contador-caracteres').innerText = `${input.value.length}/30`; document.getElementById('texto-preview-salida').innerText = input.value.trim() || 'Vista previa del texto'; }
+        function actualizarVistaPreviaTipografia() { document.getElementById('texto-preview-salida').style.fontFamily = document.getElementById('modal-fuente').value; }
         function abrirModalPersonalizacion(index) {
             productoSeleccionadoIndex = index;
-            const producto = productosGlobal[index];
-            document.getElementById('modal-prod-nombre').innerText = producto.nombre;
-            document.getElementById('modal-prod-info').innerText = `Categoría: ${producto.categoria || 'Grabado láser'}`;
+            const p = productosGlobal[index];
+            document.getElementById('modal-prod-nombre').innerText = p.nombre;
+            document.getElementById('modal-prod-info').innerText = `Categoría: ${p.categoria || 'Grabado láser'}`;
             document.getElementById('modal-cant').value = 1;
             document.getElementById('modal-texto').value = '';
             document.getElementById('contador-caracteres').innerText = '0/30';
             document.getElementById('texto-preview-salida').innerText = 'Vista previa del texto';
-            document.getElementById('modal-fuente').selectedIndex = 0;
-            document.getElementById('texto-preview-salida').style.fontFamily = 'sans-serif';
             document.getElementById('modal-notas').value = '';
-            document.getElementById('modal-archivo').value = '';
             document.getElementById('modal-base64').value = '';
-            document.getElementById('txt-archivo-status').innerText = '📁 Haz clic aquí para adjuntar archivo';
-
             actualizarPrecioModal();
             document.getElementById('modal-personalizar').style.display = 'flex';
         }
-
-        function cerrarModalPersonalizacion() {
-            document.getElementById('modal-personalizar').style.display = 'none';
+        function cerrarModalPersonalizacion() { document.getElementById('modal-personalizar').style.display = 'none'; }
+        function convertirArchivoModal(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            document.getElementById('txt-archivo-status').innerText = `✅ Archivo: ${file.name}`;
+            const reader = new FileReader();
+            reader.onload = ev => { document.getElementById('modal-base64').value = ev.target.result; };
+            reader.readAsDataURL(file);
         }
-
-        function convertirArchivoModal(event) {
-            const file = event.target.files[0];
-            if (file) {
-                document.getElementById('txt-archivo-status').innerText = `✅ Archivo: ${file.name}`;
-                const reader = new FileReader();
-                reader.onload = function(e) { document.getElementById('modal-base64').value = e.target.result; };
-                reader.readAsDataURL(file);
-            }
+        function calcularSubtotalProducto(p, cantidad) {
+            const rangos = [...(p.rangos || [])].sort((a, b) => a.min - b.min);
+            let elegido = rangos[0] || { min: 1, max: 999999, precio: 0 };
+            for (const r of rangos) { if (cantidad >= r.min && cantidad <= r.max) { elegido = r; break; } else if (cantidad > r.max) elegido = r; }
+            const esTexto = typeof elegido.precio === 'string';
+            const precioNum = esTexto ? 0 : Number(elegido.precio || 0);
+            return { precioUnitario: precioNum, total: cantidad * precioNum, esTexto, textoPrecio: elegido.precio, rangoTexto: elegido.max >= 9999 ? `${elegido.min}+ pzas` : `${elegido.min}-${elegido.max} pzas` };
         }
-
-        function calcularSubtotalProducto(producto, cantidad) {
-            if (producto.rangos && producto.rangos.length > 0) {
-                const rangos = [...producto.rangos].sort((a, b) => a.min - b.min);
-                let rangoAplicable = rangos[0];
-                for (let r of rangos) { 
-                    if (cantidad >= r.min && cantidad <= r.max) { rangoAplicable = r; break; } 
-                    else if (cantidad > r.max) { rangoAplicable = r; } 
-                }
-                const esTexto = typeof rangoAplicable.precio === 'string';
-                const precioNum = esTexto ? 0 : Number(rangoAplicable.precio);
-                return { 
-                    precioUnitario: precioNum, 
-                    total: cantidad * precioNum, 
-                    esTexto: esTexto, 
-                    textoPrecio: rangoAplicable.precio,
-                    rangoTexto: rangoAplicable.max >= 9999 ? `${rangoAplicable.min}+ pzas` : `${rangoAplicable.min}-${rangoAplicable.max} pzas`
-                };
-            }
-            return { precioUnitario: 0, total: 0, esTexto: false, textoPrecio: '', rangoTexto: 'Precio general' };
-        }
-
         function actualizarPrecioModal() {
             if (productoSeleccionadoIndex === null) return;
-            const producto = productosGlobal[productoSeleccionadoIndex];
-            const cantidad = parseInt(document.getElementById('modal-cant').value) || 1;
-            const stockDisponible = producto.stock !== undefined ? producto.stock : 0;
-            
-            const avisoStock = document.getElementById('modal-stock-aviso');
-            const btnAgregar = document.getElementById('btn-agregar-carrito');
-
-            if (stockDisponible > 0 && cantidad > stockDisponible) {
-                avisoStock.innerText = `⚠️ Solo hay ${stockDisponible} piezas disponibles en stock.`;
-                avisoStock.style.color = '#dc2626';
-                btnAgregar.style.opacity = '0.5';
-                btnAgregar.style.pointerEvents = 'none';
-            } else {
-                avisoStock.innerText = stockDisponible > 0 ? `✅ Stock disponible (${stockDisponible} pzas)` : '';
-                avisoStock.style.color = '#16a34a';
-                btnAgregar.style.opacity = '1';
-                btnAgregar.style.pointerEvents = 'auto';
-            }
-
-            const calculo = calcularSubtotalProducto(producto, cantidad);
-            
-            if (calculo.esTexto) {
-                document.getElementById('modal-preview-precio').innerText = `${calculo.textoPrecio}`;
-                document.getElementById('modal-rango-info').innerText = `Rango aplicado: ${calculo.rangoTexto}`;
-            } else {
-                document.getElementById('modal-preview-precio').innerText = `$${calculo.total.toFixed(2)} ($${calculo.precioUnitario} c/u)`;
-                document.getElementById('modal-rango-info').innerText = `Rango aplicado: ${calculo.rangoTexto}`;
-            }
+            const p = productosGlobal[productoSeleccionadoIndex];
+            const cant = parseInt(document.getElementById('modal-cant').value) || 1;
+            const calc = calcularSubtotalProducto(p, cant);
+            document.getElementById('modal-preview-precio').innerText = calc.esTexto ? calc.textoPrecio : `$${calc.total.toFixed(2)} ($${calc.precioUnitario} c/u)`;
+            document.getElementById('modal-rango-info').innerText = `Rango aplicado: ${calc.rangoTexto}`;
         }
-
-        function mostrarToast(mensaje) {
-            const toast = document.getElementById('toast'); toast.innerText = mensaje; toast.style.display = 'block'; toast.style.opacity = '1';
-            setTimeout(() => { toast.style.opacity = '0'; setTimeout(() => { toast.style.display = 'none'; }, 300); }, 2000);
-        }
-
-        function mostrarDatosPago() {
-            const metodo = document.getElementById('cli-metodo-pago').value;
-            document.getElementById('info-pago-div').style.display = metodo.includes('Tarjeta') ? 'block' : 'none';
-        }
-
+        function mostrarToast(msg) { const t = document.getElementById('toast'); t.innerText = msg; t.style.display = 'block'; setTimeout(() => { t.style.display = 'none'; }, 2000); }
+        function mostrarDatosPago() { document.getElementById('info-pago-div').style.display = document.getElementById('cli-metodo-pago').value.includes('Tarjeta') ? 'block' : 'none'; }
         function agregarDesdeModal() {
-            if (productoSeleccionadoIndex === null) return;
-            const producto = productosGlobal[productoSeleccionadoIndex];
+            const p = productosGlobal[productoSeleccionadoIndex];
             const cantidad = parseInt(document.getElementById('modal-cant').value) || 1;
-            const stockDisponible = producto.stock !== undefined ? producto.stock : 0;
-
-            if (stockDisponible > 0 && cantidad > stockDisponible) {
-                alert(`Lo sentimos, solo hay ${stockDisponible} piezas disponibles en stock.`);
-                return;
-            }
-
+            const calc = calcularSubtotalProducto(p, cantidad);
             const texto = document.getElementById('modal-texto').value.trim();
             const fuente = document.getElementById('modal-fuente').options[document.getElementById('modal-fuente').selectedIndex].text;
             const notas = document.getElementById('modal-notas').value.trim();
-            const diseno = document.getElementById('modal-base64').value;
-
-            const calculo = calcularSubtotalProducto(producto, cantidad);
-
-            let personalizacionStr = '';
-            if (texto) personalizacionStr += `Texto: "${texto}" (${fuente}). `;
-            if (notas) personalizacionStr += `Notas Taller: ${notas}.`;
-
-            carrito.push({
-                id: producto.id,
-                nombre: producto.nombre,
-                cantidad: cantidad,
-                precioUnitario: calculo.precioUnitario,
-                total: calculo.total,
-                esTextoPrecio: calculo.esTexto,
-                textoPrecio: calculo.textoPrecio,
-                personalizacion: personalizacionStr.trim(),
-                diseno: diseno
-            });
-
-            cerrarModalPersonalizacion();
-            actualizarCarrito();
-            mostrarToast('¡Producto agregado al carrito!');
+            carrito.push({ id: p.id, nombre: p.nombre, cantidad, precioUnitario: calc.precioUnitario, total: calc.total, esTextoPrecio: calc.esTexto, textoPrecio: calc.textoPrecio, personalizacion: `${texto ? `Texto: "${texto}" (${fuente}). ` : ''}${notas ? `Notas: ${notas}` : ''}`.trim(), diseno: document.getElementById('modal-base64').value });
+            cerrarModalPersonalizacion(); actualizarCarrito(); mostrarToast('¡Producto agregado al carrito!');
         }
-
         function actualizarCarrito() {
-            const container = document.getElementById('carrito-lista');
-            if (carrito.length === 0) {
-                container.innerHTML = '<p style="color: #64748b; font-size: 12.5px; text-align: center; margin: 20px 0;">Tu carrito está vacío</p>';
-                document.getElementById('cart-total-general').innerText = 'Total: $0.00';
-                return;
-            }
-
-            let sumaTotal = 0;
-            container.innerHTML = carrito.map((item, idx) => {
-                sumaTotal += item.total;
-                let precioDisplay = item.esTextoPrecio ? item.textoPrecio : `$${item.total.toFixed(2)}`;
-                return `
-                    <div class="cart-item">
-                        <div>
-                            <b>${item.cantidad}x ${item.nombre}</b><br>
-                            <small style="color:#64748b;">${item.personalizacion}</small>
-                        </div>
-                        <div style="text-align: right;">
-                            <div>${precioDisplay}</div>
-                            <div class="cart-controls">
-                                <button onclick="cambiarCantidad(${idx}, -1)">-</button>
-                                <span>${item.cantidad}</span>
-                                <button onclick="cambiarCantidad(${idx}, 1)">+</button>
-                                <button onclick="eliminarDelCarrito(${idx})" style="background:#fee2e2; color:#ef4444; border:none;">×</button>
-                            </div>
-                        </div>
-                    </div>
-                `;
-            }).join('');
-
-            document.getElementById('cart-total-general').innerText = `Total: $${sumaTotal.toFixed(2)}`;
+            const c = document.getElementById('carrito-lista');
+            if (!carrito.length) { c.innerHTML = '<p style="color:#64748b; font-size:12.5px; text-align:center;">Tu carrito está vacío</p>'; document.getElementById('cart-total-general').innerText = 'Total: $0.00'; return; }
+            let suma = 0;
+            c.innerHTML = carrito.map((item, idx) => { suma += item.total; return `<div class="cart-item"><div><b>${item.cantidad}x ${item.nombre}</b><br><small style="color:#64748b;">${item.personalizacion}</small></div><div>$${item.total.toFixed(2)} <div class="cart-controls"><button onclick="cambiarCantidad(${idx},-1)">-</button><button onclick="cambiarCantidad(${idx},1)">+</button><button onclick="eliminarDelCarrito(${idx})">×</button></div></div></div>`; }).join('');
+            document.getElementById('cart-total-general').innerText = `Total: $${suma.toFixed(2)}`;
         }
-
-        function cambiarCantidad(idx, delta) {
-            carrito[idx].cantidad += delta;
-            if (carrito[idx].cantidad <= 0) {
-                carrito.splice(idx, 1);
-            } else {
-                const producto = productosGlobal.find(p => p.id === carrito[idx].id);
-                if (producto) {
-                    const calculo = calcularSubtotalProducto(producto, carrito[idx].cantidad);
-                    carrito[idx].precioUnitario = calculo.precioUnitario;
-                    carrito[idx].total = calculo.total;
-                    carrito[idx].esTextoPrecio = calculo.esTexto;
-                    carrito[idx].textoPrecio = calculo.textoPrecio;
-                }
-            }
-            actualizarCarrito();
-        }
-
-        function eliminarDelCarrito(idx) {
-            carrito.splice(idx, 1);
-            actualizarCarrito();
-        }
-
+        function cambiarCantidad(i, d) { carrito[i].cantidad += d; if (carrito[i].cantidad <= 0) carrito.splice(i, 1); else { const p = productosGlobal.find(x => x.id === carrito[i].id); if (p) { const calc = calcularSubtotalProducto(p, carrito[i].cantidad); carrito[i].precioUnitario = calc.precioUnitario; carrito[i].total = calc.total; } } actualizarCarrito(); }
+        function eliminarDelCarrito(i) { carrito.splice(i, 1); actualizarCarrito(); }
         async function enviarPedidoGeneral() {
             const nombre = document.getElementById('cli-nombre').value.trim();
             const telefono = document.getElementById('cli-telefono').value.trim();
             const metodoPago = document.getElementById('cli-metodo-pago').value;
+            if (!nombre || !telefono || !carrito.length) return alert('Completa tus datos y agrega productos.');
+            const total = carrito.reduce((a, b) => a + b.total, 0);
+            const res = await fetch('/api/pedidos', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ cliente: { nombre, telefono, direccion: 'Tienda / Recoger' }, productos: carrito, total, metodoPago }) });
+            const data = await res.json();
+            if (data.exito) { alert(`¡Pedido #${data.folio} registrado!`); carrito = []; actualizarCarrito(); }
+        }
+        async function consultarPedido() { const q = document.getElementById('inputRastreo').value.trim(); if (!q) return; const res = await fetch(`/api/rastreo?q=${encodeURIComponent(q)}`); const p = await res.json(); alert(p.length ? p.map(x => `Folio #${x.folio} - ${x.estado} - $${x.total}`).join('\n') : 'Sin resultados.'); }
+        async function consultarPedidoInicio() { const q = document.getElementById('inputRastreoInicio').value.trim(); if (!q) return; const res = await fetch(`/api/rastreo?q=${encodeURIComponent(q)}`); const p = await res.json(); document.getElementById('resultadoRastreoInicio').innerHTML = p.length ? p.map(x => `<div><b>Folio #${x.folio}</b> · ${x.estado} · $${x.total}</div>`).join('') : 'Sin resultados.'; }
 
-            if (!nombre || !telefono) {
-                alert('Por favor ingresa tu nombre y teléfono de contacto.');
-                return;
+        (() => {
+            const sidKey = 'km_agent_session_id';
+            let sessionId = localStorage.getItem(sidKey) || '';
+            const btn = document.getElementById('km-agent-btn');
+            const box = document.getElementById('km-agent-box');
+            const closeBtn = document.getElementById('km-close');
+            const form = document.getElementById('km-form');
+            const input = document.getElementById('km-input');
+            const msgs = document.getElementById('km-msgs');
+            const draftEl = document.getElementById('km-draft');
+            const confirmBtn = document.getElementById('km-confirm');
+
+            btn.addEventListener('click', () => box.classList.toggle('open'));
+            closeBtn.addEventListener('click', () => box.classList.remove('open'));
+
+            function addMsg(role, text) {
+                const div = document.createElement('div');
+                div.className = `km-msg ${role}`;
+                div.textContent = text;
+                msgs.appendChild(div);
+                msgs.scrollTop = msgs.scrollHeight;
             }
-            if (carrito.length === 0) {
-                alert('Tu carrito está vacío.');
-                return;
+
+            function renderDraft(draft) {
+                if (!draft || !Array.isArray(draft.items) || !draft.items.length) {
+                    draftEl.textContent = 'Borrador vacío: dime qué producto y cuántas piezas buscas.';
+                    confirmBtn.style.display = 'none';
+                    return;
+                }
+                const itemsTxt = draft.items.map(i => `${i.cantidad}x ${i.nombre} (${i.textoGrabado || 'sin texto'})`).join(' · ');
+                const total = draft.items.reduce((s, i) => s + Number(i.total || 0), 0);
+                draftEl.textContent = `${itemsTxt} — Total: $${total.toFixed(2)}`;
+                const listo = draft.items.every(i => i.textoGrabado && i.tipografia) && draft.cliente?.nombre && draft.cliente?.telefono && draft.metodoPago;
+                confirmBtn.style.display = listo ? 'block' : 'none';
             }
 
-            let totalGeneral = carrito.reduce((acc, item) => acc + item.total, 0);
-
-            const payload = {
-                cliente: { nombre, telefono, direccion: 'Tienda / Recoger' },
-                productos: carrito,
-                total: totalGeneral,
-                metodoPago: metodoPago
-            };
-
-            try {
-                const res = await fetch('/api/pedidos', {
+            async function enviarTurno({ mensaje = '', confirmar = false }) {
+                const res = await fetch('/api/chat', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(payload)
+                    body: JSON.stringify({ sessionId, mensaje, confirmar })
                 });
                 const data = await res.json();
-
-                if (data.exito) {
-                    alert(`¡Pedido #${data.folio} registrado con éxito!`);
-                    
-                    let mensaje = `Hola, quiero confirmar mi pedido *#${data.folio}*:\n\n`;
-                    mensaje += `👤 *Cliente:* ${nombre}\n`;
-                    mensaje += `📞 *Teléfono:* ${telefono}\n`;
-                    mensaje += `💳 *Pago:* ${metodoPago}\n\n`;
-                    mensaje += `🛍️ *Productos:* \n`;
-                    carrito.forEach(i => {
-                        let pDisplay = i.esTextoPrecio ? i.textoPrecio : `$${i.total.toFixed(2)}`;
-                        mensaje += `- ${i.cantidad}x ${i.nombre} (${pDisplay})\n`;
-                        if(i.personalizacion) mensaje += `  💬 ${i.personalizacion}\n`;
-                    });
-                    mensaje += `\n💰 *Total:* $${totalGeneral.toFixed(2)}`;
-
-                    const urlWp = `https://api.whatsapp.com/send?phone=${configGlobal.whatsapp || '525514494333'}&text=${encodeURIComponent(mensaje)}`;
-                    window.open(urlWp, '_blank');
-
-                    carrito = [];
-                    actualizarCarrito();
-                    document.getElementById('cli-nombre').value = '';
-                    document.getElementById('cli-telefono').value = '';
-                } else {
-                    alert('Error al registrar el pedido.');
-                }
-            } catch (err) {
-                alert('Error de conexión al enviar el pedido.');
+                if (data.sessionId) { sessionId = data.sessionId; localStorage.setItem(sidKey, sessionId); }
+                addMsg('bot', data.respuesta || data.error || 'No pude procesar el mensaje.');
+                renderDraft(data.draft);
+                if (data.folio) { confirmBtn.style.display = 'none'; cargarCatalogo(); }
             }
-        }
 
-        async function consultarPedido() {
-            const q = document.getElementById('inputRastreo').value.trim();
-            if(!q) return;
-            try {
-                const res = await fetch(`/api/rastreo?q=${encodeURIComponent(q)}`);
-                const pedidos = await res.json();
-                if(pedidos.length === 0) {
-                    alert('No se encontraron pedidos con ese Folio o Teléfono.');
-                    return;
-                }
-                let msg = pedidos.map(p => `Folio #${p.folio} - Estado: *${p.estado}* - Total: $${p.total}`).join('\n');
-                alert(msg);
-            } catch(e) {
-                alert('Error al consultar rastreo.');
-            }
-        }
+            form.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const texto = input.value.trim();
+                if (!texto) return;
+                input.value = '';
+                addMsg('user', texto);
+                await enviarTurno({ mensaje: texto, confirmar: false });
+            });
 
-        async function consultarPedidoInicio() {
-            const q = document.getElementById('inputRastreoInicio').value.trim();
-            if(!q) return;
-            try {
-                const res = await fetch(`/api/rastreo?q=${encodeURIComponent(q)}`);
-                const pedidos = await res.json();
-                const container = document.getElementById('resultadoRastreoInicio');
-                if(pedidos.length === 0) {
-                    container.innerHTML = '<span style="color: #ef4444;">No se encontró ningún pedido con ese dato.</span>';
-                    return;
-                }
-                container.innerHTML = pedidos.map(p => `
-                    <div style="background:rgba(255,255,255,0.2); padding:8px; border-radius:6px; margin-top:5px;">
-                        <b>Folio #${p.folio}</b> | Estado: <b>${p.estado}</b> | Total: $${p.total.toFixed(2)}
-                    </div>
-                `).join('');
-            } catch(e) {
-                alert('Error al buscar pedido.');
-            }
-        }
+            confirmBtn.addEventListener('click', async () => {
+                addMsg('user', 'Confirmo el pedido.');
+                await enviarTurno({ mensaje: 'confirmar', confirmar: true });
+            });
+        })();
 
         inicializar();
     </script>
