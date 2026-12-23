@@ -537,16 +537,20 @@
             }
 
             async function enviarTurno({ mensaje = '', confirmar = false }) {
-                const res = await fetch('/api/chat', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ sessionId, mensaje, confirmar })
-                });
-                const data = await res.json();
-                if (data.sessionId) { sessionId = data.sessionId; localStorage.setItem(sidKey, sessionId); }
-                addMsg('bot', data.respuesta || data.error || 'No pude procesar el mensaje.');
-                renderDraft(data.draft);
-                if (data.folio) { confirmBtn.style.display = 'none'; cargarCatalogo(); }
+                try {
+                    const res = await fetch('/api/chat', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ sessionId, mensaje, confirmar })
+                    });
+                    const data = await res.json();
+                    if (data.sessionId) { sessionId = data.sessionId; localStorage.setItem(sidKey, sessionId); }
+                    addMsg('bot', data.respuesta || data.error || 'No pude procesar el mensaje.');
+                    renderDraft(data.draft);
+                    if (data.folio) { confirmBtn.style.display = 'none'; cargarCatalogo(); }
+                } catch (e) {
+                    addMsg('bot', 'Error de conexión con el servidor. Intenta de nuevo.');
+                }
             }
 
             form.addEventListener('submit', async (e) => {
@@ -568,3 +572,6 @@
     </script>
 </body>
 </html>
+```[cite: 3]
+
+Recuerda que el `Cannot GET /` que viste en Render se resolvió en `server.js` con el bloque de `express.static` apuntando a la raíz (excluyendo `privado`, `admin.html`, `server.js`, etc.)[cite: 1, 2, 9]; una vez que hagas commit de ese `server.js` y termine el despliegue, ya no necesitas mover `index.html` a `public/`[cite: 2, 3, 9].
