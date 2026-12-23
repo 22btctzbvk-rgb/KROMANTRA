@@ -27,20 +27,15 @@ app.use(express.urlencoded({ limit: '10mb', extended: true }));
 app.use(cookieParser());
 
 const MONGO_URI = process.env.MONGO_URI;
-const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD;
-const SESSION_SECRET = process.env.SESSION_SECRET;
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'KM-Admin-2026!';
+const SESSION_SECRET = process.env.SESSION_SECRET || 'km-secret-fijo-2026';
 const ADMIN_PATH = process.env.ADMIN_PATH || '/panel-km-9f8a2c7e';
 const COOKIE_NAME = 'km_admin_session';
-
-if (!SESSION_SECRET) {
-    console.warn('Advertencia: falta SESSION_SECRET; usando clave temporal en memoria.');
-}
-const EFFECTIVE_SECRET = SESSION_SECRET || crypto.randomBytes(32).toString('hex');
 
 function generarToken() {
     const exp = Date.now() + 1000 * 60 * 60 * 8; // 8 horas
     const payload = String(exp);
-    const sig = crypto.createHmac('sha256', EFFECTIVE_SECRET).update(payload).digest('hex');
+    const sig = crypto.createHmac('sha256', SESSION_SECRET).update(payload).digest('hex');
     return `${payload}.${sig}`;
 }
 
@@ -52,7 +47,7 @@ function verificarToken(token) {
     const exp = Number(payload);
     if (!Number.isFinite(exp) || Date.now() >= exp) return false;
 
-    const expected = crypto.createHmac('sha256', EFFECTIVE_SECRET).update(payload).digest('hex');
+    const expected = crypto.createHmac('sha256', SESSION_SECRET).update(payload).digest('hex');
     const a = Buffer.from(sig, 'utf8');
     const b = Buffer.from(expected, 'utf8');
     if (a.length !== b.length) return false;
@@ -133,9 +128,6 @@ mongoose.connect(MONGO_URI)
 // Autenticación Admin
 app.post('/api/admin/login', loginLimiter, (req, res) => {
     const { password } = req.body || {};
-    if (!ADMIN_PASSWORD) {
-        return res.status(500).json({ error: 'ADMIN_PASSWORD no configurada en Render' });
-    }
     if (!compararSecretoSeguro(password, ADMIN_PASSWORD)) {
         return res.status(401).json({ error: 'Contraseña incorrecta' });
     }
