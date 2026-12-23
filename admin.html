@@ -12,39 +12,28 @@
         h1 { margin: 0; font-size: 22px; } p { margin: 5px 0 0 0; font-size: 13px; opacity: 0.9; }
         .container { max-width: 1050px; margin: 0 auto; }
         .btn-volver { display: inline-block; margin-bottom: 15px; background: #e2e8f0; color: #1e293b; padding: 8px 14px; border-radius: 6px; text-decoration: none; font-weight: 600; font-size: 13px; }
-        
-        .nav-tabs { display: flex; gap: 10px; margin-bottom: 20px; border-bottom: 2px solid var(--border); padding-bottom: 10px; }
+        .nav-tabs { display: flex; gap: 10px; margin-bottom: 20px; border-bottom: 2px solid var(--border); padding-bottom: 10px; flex-wrap: wrap; }
         .nav-tab { background: white; border: 1px solid var(--border); padding: 10px 18px; border-radius: 8px; font-weight: 600; font-size: 13px; cursor: pointer; color: #475569; }
         .nav-tab.active { background: var(--primary); color: white; border-color: var(--primary); }
         .admin-seccion { display: none; }
         .admin-seccion.activo { display: block; }
-
         .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; margin-bottom: 20px; }
         .stat-card { background: white; padding: 15px; border-radius: 10px; border: 1px solid var(--border); text-align: center; }
         .stat-card h3 { margin: 0; font-size: 12px; color: #64748b; }
         .stat-card p { font-size: 20px; font-weight: 700; color: var(--primary); margin-top: 5px; }
-
-        .card { background: var(--card-bg); border-radius: 12px; padding: 20px; border: 1px solid var(--border); margin-bottom: 20px; box-shadow: 0 2px 4px rgba(0,0,0,0.02); }
+        .card { background: var(--card-bg); border-radius: 12px; padding: 20px; border: 1px solid var(--border); margin-bottom: 20px; }
         h2 { font-size: 16px; margin-top: 0; color: #334155; border-bottom: 2px solid var(--border); padding-bottom: 8px; }
-        
         table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 13px; }
         th, td { border: 1px solid var(--border); padding: 10px; text-align: left; vertical-align: middle; }
         th { background: #f1f5f9; font-weight: 600; }
-        
         .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
         .form-grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-bottom: 8px; }
         label { display: block; font-size: 12px; font-weight: 600; margin-bottom: 4px; color: #475569; }
-        input, select, textarea { width: 100%; padding: 8px; border: 1px solid var(--border); border-radius: 6px; box-sizing: border-box; font-size: 13px; font-family: inherit; resize: vertical; }
-        
+        input, select, textarea { width: 100%; padding: 8px; border: 1px solid var(--border); border-radius: 6px; box-sizing: border-box; font-size: 13px; font-family: inherit; }
         button { background: var(--primary); color: white; border: none; padding: 10px 15px; border-radius: 6px; font-weight: 600; cursor: pointer; font-size: 13px; width: 100%; }
-        button:hover { background: var(--primary-hover); }
         .btn-danger { background: #e11d48; padding: 6px 12px; font-size: 12px; width: auto; color: white; border-radius: 6px; border: none; cursor: pointer; }
         .btn-warning { background: #d97706; padding: 5px 10px; font-size: 12px; width: auto; color: white; border-radius: 6px; border: none; cursor: pointer; }
-        .btn-secondary { background: #64748b; margin-top: 5px; }
-
         .search-box { width: 100%; padding: 8px 12px; margin-bottom: 10px; border: 1px solid var(--border); border-radius: 6px; font-size: 13px; box-sizing: border-box; }
-        .section-sub { font-size: 13px; font-weight: 700; color: #475569; margin-top: 15px; margin-bottom: 8px; border-left: 3px solid var(--primary); padding-left: 8px; }
-        .preview-img { width: 60px; height: 60px; object-fit: cover; border-radius: 6px; border: 1px solid var(--border); margin-top: 5px; }
         .pedidos-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 15px; margin-top: 15px; }
         .pedido-ticket { background: white; border: 1px solid var(--border); border-radius: 10px; padding: 15px; display: flex; flex-direction: column; justify-content: space-between; }
     </style>
@@ -52,10 +41,10 @@
 <body>
     <script>
         (function verificarAccesoAdmin() {
-            const PIN_SECRETO = '4321'; 
+            const PIN_SECRETO = '4321';
             if (localStorage.getItem('kromantra_admin_ok') !== PIN_SECRETO) {
                 const ingreso = prompt('🔒 Ingresa el PIN de administración:');
-                if (ingreso === PIN_SECRETO) { localStorage.setItem('kromantra_admin_ok', PIN_SECRETO); }
+                if (ingreso === PIN_SECRETO) localStorage.setItem('kromantra_admin_ok', PIN_SECRETO);
                 else { alert('PIN incorrecto.'); window.location.href = '/'; }
             }
         })();
@@ -73,9 +62,9 @@
             <button class="nav-tab" onclick="cambiarSeccion('seccion-productos', this)">📦 Productos y Catálogo</button>
             <button class="nav-tab" onclick="cambiarSeccion('seccion-config', this)">⚙️ Configuración y Textos</button>
             <button class="nav-tab" onclick="cambiarSeccion('seccion-resenas', this)">⭐ Reseñas</button>
+            <button class="nav-tab" onclick="cambiarSeccion('seccion-ia', this)">🤖 IA Propia</button>
         </div>
 
-        <!-- SECCIÓN PEDIDOS -->
         <div id="seccion-pedidos" class="admin-seccion activo">
             <div class="stats-grid">
                 <div class="stat-card"><h3>Ventas Totales</h3><p id="stat-ventas">$0.00</p></div>
@@ -84,145 +73,79 @@
             </div>
             <div class="card">
                 <h2>Tickets de Pedidos</h2>
-                <div style="display: flex; gap: 8px; margin: 15px 0;">
-                    <button class="nav-tab active" onclick="cambiarFiltroPedido('todos', this)" style="padding:5px 10px; font-size:12px;">Todos</button>
-                    <button class="nav-tab" onclick="cambiarFiltroPedido('Pendiente', this)" style="padding:5px 10px; font-size:12px;">🟡 Pendientes</button>
-                    <button class="nav-tab" onclick="cambiarFiltroPedido('En proceso', this)" style="padding:5px 10px; font-size:12px;">🔵 En Proceso</button>
-                    <button class="nav-tab" onclick="cambiarFiltroPedido('Entregado', this)" style="padding:5px 10px; font-size:12px;">🟢 Entregados</button>
-                </div>
                 <input type="text" id="buscador" class="search-box" placeholder="🔍 Buscar por cliente, teléfono o folio..." oninput="filtrarPedidos()">
                 <div id="pedidos-container" class="pedidos-grid">Cargando pedidos...</div>
             </div>
         </div>
 
-        <!-- SECCIÓN PRODUCTOS -->
         <div id="seccion-productos" class="admin-seccion">
             <div class="card">
-                <h2 id="titulo-form">➕ Agregar Producto Nuevo</h2>
+                <h2>➕ Agregar / Editar Producto</h2>
                 <form id="form-producto" onsubmit="guardarProducto(event)">
                     <div class="form-grid-3">
-                        <div><label>ID único (ej. taza):</label><input type="text" id="prod-id" required placeholder="taza"></div>
-                        <div><label>Nombre del Producto:</label><input type="text" id="prod-nombre" required placeholder="Taza personalizada"></div>
-                        <div><label>Stock Disponible (pzas):</label><input type="number" id="prod-stock" value="0" min="0" required></div>
+                        <div><label>ID único:</label><input type="text" id="prod-id" required></div>
+                        <div><label>Nombre:</label><input type="text" id="prod-nombre" required></div>
+                        <div><label>Stock:</label><input type="number" id="prod-stock" value="0" min="0" required></div>
                     </div>
                     <div class="form-grid">
-                        <div>
-                            <label>Categoría:</label>
-                            <input type="text" id="prod-categoria" required placeholder="Ej. Grabado láser, Sublimados">
-                        </div>
-                        <div><label>Imagen del Producto:</label><input type="file" id="prod-imagen-file" accept="image/*" onchange="convertirImagen(event)"><input type="hidden" id="prod-imagen"></div>
+                        <div><label>Categoría:</label><input type="text" id="prod-categoria" required></div>
+                        <div><label>Imagen:</label><input type="file" accept="image/*" onchange="convertirImagen(event)"><input type="hidden" id="prod-imagen"></div>
                     </div>
-                    <div style="margin-bottom: 12px;"><label>Vista previa:</label><div id="preview-container"><span style="font-size:12px; color:#94a3b8;">Ninguna imagen seleccionada</span></div></div>
-                    
-                    <div class="section-sub">Precios y Descuentos por Mayoreo (Opcionales)</div>
-                    
-                    <!-- RANGO 1 -->
                     <div class="form-grid-3">
                         <div><label>Rango 1 (Min-Max):</label><div style="display:flex; gap:5px;"><input type="number" id="min1" value="1"><input type="number" id="max1" value="50"></div></div>
-                        <div><label>Precio o Nota:</label><input type="text" id="precio1" placeholder="Ej. 100 o texto libre"></div>
+                        <div><label>Precio 1:</label><input type="text" id="precio1"></div>
+                        <div><label>Precio 3 (100+):</label><input type="text" id="precio3"></div>
                     </div>
-                    
-                    <!-- RANGO 2 -->
-                    <div class="form-grid-3">
-                        <div><label>Rango 2 (Min-Max):</label><div style="display:flex; gap:5px;"><input type="number" id="min2" value="51"><input type="number" id="max2" value="99"></div></div>
-                        <div><label>Precio o Nota:</label><input type="text" id="precio2" placeholder="Ej. 85 o texto libre"></div>
-                    </div>
-                    
-                    <!-- RANGO 3 -->
-                    <div class="form-grid-3" style="margin-bottom: 15px;">
-                        <div>
-                            <label>Rango 3 (Mínimo):</label>
-                            <input type="number" id="min3" value="100" placeholder="Ej. 100">
-                        </div>
-                        <div>
-                            <label>Límite:</label>
-                            <input type="text" value="en adelante" disabled style="background:#f1f5f9; color:#475569; font-weight:600; text-align:center; cursor:not-allowed;">
-                        </div>
-                        <div>
-                            <label>Precio o Nota:</label>
-                            <input type="text" id="precio3" placeholder="Ej. 40 o 'Depende del diseño'">
-                        </div>
-                    </div>
-                    
-                    <button type="submit" id="btn-submit">Guardar Producto 🚀</button>
-                    <button type="button" id="btn-cancelar" class="btn-secondary" style="display:none;" onclick="cancelarEdicion()">Cancelar Edición</button>
+                    <button type="submit">Guardar Producto 🚀</button>
                 </form>
             </div>
             <div class="card"><h2>📦 Tus Productos</h2><div id="productos-container">Cargando catálogo...</div></div>
         </div>
 
-        <!-- SECCIÓN CONFIGURACIÓN -->
         <div id="seccion-config" class="admin-seccion">
             <div class="card">
-                <h2>⚙️ Configuración General y Textos del Negocio</h2>
+                <h2>⚙️ Configuración General</h2>
                 <form onsubmit="guardarConfig(event)">
                     <div class="form-grid">
-                        <div><label>Título del Negocio:</label><input type="text" id="cfg-titulo" required></div>
-                        <div><label>Subtítulo / Eslogan:</label><input type="text" id="cfg-subtitulo" required></div>
+                        <div><label>Título:</label><input type="text" id="cfg-titulo" required></div>
+                        <div><label>Subtítulo:</label><input type="text" id="cfg-subtitulo" required></div>
                     </div>
-                    <div style="margin-bottom: 12px;"><label>Quiénes Somos:</label><textarea id="cfg-quienes" rows="3" required></textarea></div>
+                    <div style="margin-bottom:12px;"><label>Quiénes Somos:</label><textarea id="cfg-quienes" rows="3" required></textarea></div>
                     <div class="form-grid-3">
                         <div><label>WhatsApp:</label><input type="text" id="cfg-whatsapp" required></div>
                         <div><label>Banco:</label><input type="text" id="cfg-banco" required></div>
-                        <div><label>Titular Tarjeta:</label><input type="text" id="cfg-titular" required></div>
+                        <div><label>Titular:</label><input type="text" id="cfg-titular" required></div>
                     </div>
-                    <div style="margin-bottom: 12px;"><label>Número de Tarjeta:</label><input type="text" id="cfg-tarjeta" required></div>
-                    
-                    <div class="section-sub">Textos y Redes de la Portada</div>
-                    <div class="form-grid" style="margin-bottom: 12px;">
-                        <div><label>Tiempo Elaboración:</label><input type="text" id="cfg-tiempo"></div>
-                        <div><label>Instagram:</label><input type="text" id="cfg-instagram"></div>
-                    </div>
-                    <div class="form-grid" style="margin-bottom: 12px;">
-                        <div><label>Facebook / TikTok:</label><input type="text" id="cfg-facebook"></div>
-                        <div></div>
-                    </div>
-                    <div style="margin-bottom: 15px;">
-                        <label>Horarios de Atención:</label>
-                        <textarea id="cfg-horarios" rows="3"></textarea>
-                    </div>
-
-                    <div class="section-sub">🛠️ Materiales (4 Tarjetas)</div>
-                    <div class="form-grid">
-                        <div><label>Mat 1 Título:</label><input type="text" id="mat-t-0"></div>
-                        <div><label>Mat 1 Desc:</label><textarea id="mat-d-0" rows="3"></textarea></div>
-                    </div>
-                    <div class="form-grid">
-                        <div><label>Mat 2 Título:</label><input type="text" id="mat-t-1"></div>
-                        <div><label>Mat 2 Desc:</label><textarea id="mat-d-1" rows="3"></textarea></div>
-                    </div>
-                    <div class="form-grid">
-                        <div><label>Mat 3 Título:</label><input type="text" id="mat-t-2"></div>
-                        <div><label>Mat 3 Desc:</label><textarea id="mat-d-2" rows="3"></textarea></div>
-                    </div>
-                    <div class="form-grid" style="margin-bottom: 15px;">
-                        <div><label>Mat 4 Título:</label><input type="text" id="mat-t-3"></div>
-                        <div><label>Mat 4 Desc:</label><textarea id="mat-d-3" rows="3"></textarea></div>
-                    </div>
-
-                    <div class="section-sub">✨ Galería (3 Imágenes)</div>
-                    <div class="form-grid-3" style="margin-bottom: 15px;">
-                        <div><label>Imagen 1:</label><input type="file" accept="image/*" onchange="convertirGaleria(event, 0)"><input type="hidden" id="gal-0"><div id="preview-gal-0" style="margin-top:5px;"></div></div>
-                        <div><label>Imagen 2:</label><input type="file" accept="image/*" onchange="convertirGaleria(event, 1)"><input type="hidden" id="gal-1"><div id="preview-gal-1" style="margin-top:5px;"></div></div>
-                        <div><label>Imagen 3:</label><input type="file" accept="image/*" onchange="convertirGaleria(event, 2)"><input type="hidden" id="gal-2"><div id="preview-gal-2" style="margin-top:5px;"></div></div>
-                    </div>
-
-                    <button type="submit" style="background: #2563eb;">Guardar Configuración General 💾</button>
+                    <button type="submit" style="background:#2563eb;">Guardar Configuración 💾</button>
                 </form>
             </div>
         </div>
 
-        <!-- SECCIÓN RESEÑAS -->
         <div id="seccion-resenas" class="admin-seccion">
+            <div class="card"><h2>⭐ Gestión de Reseñas</h2><div id="admin-resenas-container">Cargando reseñas...</div></div>
+        </div>
+
+        <!-- SECCIÓN IA PROPIA -->
+        <div id="seccion-ia" class="admin-seccion">
             <div class="card">
-                <h2>⭐ Gestión de Reseñas de Clientes</h2>
-                <div id="admin-resenas-container" style="margin-top: 15px;">Cargando reseñas...</div>
+                <div style="display:flex; flex-wrap:wrap; gap:10px; justify-content:space-between; align-items:center;">
+                    <div>
+                        <h2 style="margin:0; border:none; padding:0;">🤖 Motor IA Propio — Salud y Aprendizaje</h2>
+                        <small id="km-ia-meta" style="color:#64748b;">Cargando métricas...</small>
+                    </div>
+                    <div style="display:flex; gap:8px; align-items:center;">
+                        <button type="button" onclick="consolidarIA()" style="width:auto;">Consolidar</button>
+                        <input type="number" id="km-rollback-ver" min="0" placeholder="Ver." style="width:80px;" />
+                        <button type="button" onclick="rollbackIA()" class="btn-warning">Rollback</button>
+                    </div>
+                </div>
+                <div id="km-escalados-lista" style="margin-top:14px; display:grid; gap:10px;"></div>
             </div>
         </div>
     </div>
 
     <script>
-        let globalPedidos = [], filtroPedidoActual = 'todos', modoEdicion = false;
+        let globalPedidos = [];
 
         function cambiarSeccion(seccionId, btn) {
             document.querySelectorAll('.admin-seccion').forEach(s => s.classList.remove('activo'));
@@ -231,164 +154,45 @@
             btn.classList.add('active');
         }
 
-        async function cargarTodo() {
-            cargarConfig(); cargarProductos(); cargarPedidos(); cargarAdminResenas();
-            setInterval(cargarPedidosSilencioso, 15000);
-        }
+        async function cargarTodo() { cargarConfig(); cargarProductos(); cargarPedidos(); cargarAdminResenas(); cargarPanelIA(); }
 
         async function cargarConfig() {
             try {
-                const res = await fetch('/api/config');
-                const data = await res.json();
-                if (data) {
-                    document.getElementById('cfg-titulo').value = data.titulo || '';
-                    document.getElementById('cfg-subtitulo').value = data.subtitulo || '';
-                    document.getElementById('cfg-quienes').value = data.quienesSomos || '';
-                    document.getElementById('cfg-whatsapp').value = data.whatsapp || '';
-                    document.getElementById('cfg-banco').value = data.banco || '';
-                    document.getElementById('cfg-tarjeta').value = data.tarjeta || '';
-                    document.getElementById('cfg-titular').value = data.titular || '';
-                    document.getElementById('cfg-tiempo').value = data.tiempoElaboracion || '';
-                    document.getElementById('cfg-horarios').value = data.horarios || '';
-                    document.getElementById('cfg-instagram').value = data.instagram || '';
-                    document.getElementById('cfg-facebook').value = data.facebook || data.tiktok || '';
-                    if (data.materiales) {
-                        data.materiales.forEach((m, i) => {
-                            if(document.getElementById(`mat-t-${i}`)) document.getElementById(`mat-t-${i}`).value = m.titulo || '';
-                            if(document.getElementById(`mat-d-${i}`)) document.getElementById(`mat-d-${i}`).value = m.descripcion || '';
-                        });
-                    }
-                    if (data.galeria) {
-                        data.galeria.forEach((img, i) => {
-                            if(img) {
-                                document.getElementById(`gal-${i}`).value = img;
-                                document.getElementById(`preview-gal-${i}`).innerHTML = `<img src="${img}" style="width:50px; height:50px; object-fit:cover; border-radius:4px;">`;
-                            }
-                        });
-                    }
-                }
+                const d = await (await fetch('/api/config')).json();
+                if (!d) return;
+                document.getElementById('cfg-titulo').value = d.titulo || '';
+                document.getElementById('cfg-subtitulo').value = d.subtitulo || '';
+                document.getElementById('cfg-quienes').value = d.quienesSomos || '';
+                document.getElementById('cfg-whatsapp').value = d.whatsapp || '';
+                document.getElementById('cfg-banco').value = d.banco || '';
+                document.getElementById('cfg-titular').value = d.titular || '';
             } catch (e) {}
-        }
-
-        function convertirGaleria(event, index) {
-            const file = event.target.files[0];
-            if (file) {
-                const reader = new FileReader();
-                reader.onload = function(e) {
-                    document.getElementById(`gal-${index}`).value = e.target.result;
-                    document.getElementById(`preview-gal-${index}`).innerHTML = `<img src="${e.target.result}" style="width:50px; height:50px; object-fit:cover; border-radius:4px;">`;
-                };
-                reader.readAsDataURL(file);
-            }
         }
 
         async function guardarConfig(e) {
             e.preventDefault();
-            let materiales = [];
-            for(let i=0; i<4; i++) {
-                materiales.push({ titulo: document.getElementById(`mat-t-${i}`).value.trim(), descripcion: document.getElementById(`mat-d-${i}`).value.trim() });
-            }
-            let galeria = [document.getElementById('gal-0').value, document.getElementById('gal-1').value, document.getElementById('gal-2').value];
-            const facebookVal = document.getElementById('cfg-facebook').value.trim();
-            const body = {
+            await fetch('/api/config', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({
                 titulo: document.getElementById('cfg-titulo').value.trim(),
                 subtitulo: document.getElementById('cfg-subtitulo').value.trim(),
                 quienesSomos: document.getElementById('cfg-quienes').value.trim(),
                 whatsapp: document.getElementById('cfg-whatsapp').value.trim(),
                 banco: document.getElementById('cfg-banco').value.trim(),
-                tarjeta: document.getElementById('cfg-tarjeta').value.trim(),
-                titular: document.getElementById('cfg-titular').value.trim(),
-                tiempoElaboracion: document.getElementById('cfg-tiempo').value.trim(),
-                horarios: document.getElementById('cfg-horarios').value.trim(),
-                instagram: document.getElementById('cfg-instagram').value.trim(),
-                facebook: facebookVal,
-                tiktok: facebookVal,
-                materiales, galeria
-            };
-            try {
-                const res = await fetch('/api/config', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-                const data = await res.json();
-                if (data.exito) alert('¡Configuración guardada!');
-                else alert('Error al guardar.');
-            } catch (err) { alert('Error de conexión.'); }
+                titular: document.getElementById('cfg-titular').value.trim()
+            }) });
+            alert('Configuración guardada.');
         }
 
-        function convertirImagen(event) {
-            const file = event.target.files[0];
-            if (file) {
-                const reader = new FileReader();
-                reader.onload = function(e) {
-                    document.getElementById('prod-imagen').value = e.target.result;
-                    document.getElementById('preview-container').innerHTML = `<img src="${e.target.result}" class="preview-img">`;
-                };
-                reader.readAsDataURL(file);
-            }
+        function convertirImagen(e) {
+            const f = e.target.files[0];
+            if (!f) return;
+            const r = new FileReader();
+            r.onload = ev => { document.getElementById('prod-imagen').value = ev.target.result; };
+            r.readAsDataURL(f);
         }
 
         async function cargarProductos() {
-            try {
-                const res = await fetch(`/api/productos?t=${Date.now()}`); 
-                const prods = await res.json();
-                const div = document.getElementById('productos-container');
-                if (prods.length === 0) { div.innerHTML = '<p>No hay productos.</p>'; return; }
-                div.innerHTML = `<table><tr><th>ID</th><th>Nombre</th><th>Categoría</th><th>Stock</th><th>Imagen</th><th>Precios</th><th>Acciones</th></tr>` +
-                    prods.map(p => `
-                        <tr>
-                            <td><b>${p.id}</b></td><td>${p.nombre}</td><td><span style="font-size:11px; background:#e0e7ff; color:#3730a3; padding:2px 6px; border-radius:4px;">${p.categoria || 'Grabado láser'}</span></td>
-                            <td><b style="color:${(p.stock !== undefined ? p.stock : 0) > 0 ? '#16a34a' : '#dc2626'};">${p.stock !== undefined ? p.stock : 0} pzas</b></td>
-                            <td>${p.imagen ? `<img src="${p.imagen}" style="width:40px;height:40px;object-fit:cover;border-radius:4px;">` : 'Sin imagen'}</td>
-                            <td><ul style="margin:0; padding-left:15px; font-size:12px;">${(p.rangos || []).map((r, idx) => {
-                                let etiquetaRango = (idx === (p.rangos.length - 1) || r.max >= 9999) ? `${r.min}+ pzas` : `${r.min}-${r.max} pzas`;
-                                let valPrecio = typeof r.precio === 'number' ? `$${r.precio}` : r.precio;
-                                return `<li>${etiquetaRango}: <b>${valPrecio}</b></li>`;
-                            }).join('')}</ul></td>
-                            <td><button class="btn-warning" onclick='prepararEdicion(${JSON.stringify(p)})'>✏️</button> <button class="btn-danger" onclick="eliminarProducto('${p.id}')">🗑️</button></td>
-                        </tr>
-                    `).join('') + `</table>`;
-            } catch (e) { document.getElementById('productos-container').innerHTML = 'Error al cargar.'; }
-        }
-
-        function prepararEdicion(p) {
-            modoEdicion = true; document.getElementById('titulo-form').innerText = `✏️ Editando: ${p.id}`;
-            document.getElementById('btn-submit').innerText = 'Actualizar 🔄'; document.getElementById('btn-cancelar').style.display = 'block';
-            document.getElementById('prod-id').value = p.id; document.getElementById('prod-id').readOnly = true;
-            document.getElementById('prod-nombre').value = p.nombre || ''; 
-            document.getElementById('prod-categoria').value = p.categoria || 'Grabado láser';
-            document.getElementById('prod-stock').value = (p.stock !== undefined && p.stock !== null) ? p.stock : 0;
-            document.getElementById('prod-imagen').value = p.imagen || '';
-            document.getElementById('preview-container').innerHTML = p.imagen ? `<img src="${p.imagen}" class="preview-img">` : '<span style="font-size:12px; color:#94a3b8;">Sin imagen</span>';
-            
-            document.getElementById('precio1').value = ''; document.getElementById('precio2').value = ''; document.getElementById('precio3').value = '';
-
-            if (p.rangos && Array.isArray(p.rangos)) {
-                if (p.rangos[0]) { 
-                    document.getElementById('min1').value = p.rangos[0].min !== undefined ? p.rangos[0].min : 1; 
-                    document.getElementById('max1').value = p.rangos[0].max !== undefined ? p.rangos[0].max : 50; 
-                    document.getElementById('precio1').value = p.rangos[0].precio !== undefined ? p.rangos[0].precio : ''; 
-                }
-                if (p.rangos[1]) { 
-                    document.getElementById('min2').value = p.rangos[1].min !== undefined ? p.rangos[1].min : 51; 
-                    document.getElementById('max2').value = p.rangos[1].max !== undefined ? p.rangos[1].max : 99; 
-                    document.getElementById('precio2').value = p.rangos[1].precio !== undefined ? p.rangos[1].precio : ''; 
-                }
-                if (p.rangos[2]) { 
-                    document.getElementById('min3').value = p.rangos[2].min !== undefined ? p.rangos[2].min : 100; 
-                    document.getElementById('precio3').value = p.rangos[2].precio !== undefined ? p.rangos[2].precio : ''; 
-                }
-            }
-            cambiarSeccion('seccion-productos', document.querySelectorAll('.nav-tab')[1]);
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-        }
-
-        function cancelarEdicion() {
-            modoEdicion = false; document.getElementById('titulo-form').innerText = '➕ Agregar Producto Nuevo';
-            document.getElementById('btn-submit').innerText = 'Guardar Producto 🚀'; document.getElementById('btn-cancelar').style.display = 'none';
-            document.getElementById('form-producto').reset(); document.getElementById('prod-id').readOnly = false;
-            document.getElementById('prod-stock').value = 0;
-            document.getElementById('min1').value = 1; document.getElementById('max1').value = 50;
-            document.getElementById('min2').value = 51; document.getElementById('max2').value = 99;
-            document.getElementById('min3').value = 100;
-            document.getElementById('prod-imagen').value = ''; document.getElementById('preview-container').innerHTML = 'Ninguna imagen seleccionada';
+            const prods = await (await fetch('/api/productos')).json();
+            document.getElementById('productos-container').innerHTML = `<table><tr><th>ID</th><th>Nombre</th><th>Stock</th><th>Acción</th></tr>` + prods.map(p => `<tr><td>${p.id}</td><td>${p.nombre}</td><td>${p.stock ?? 0}</td><td><button class="btn-danger" onclick="eliminarProducto('${p.id}')">🗑️</button></td></tr>`).join('') + `</table>`;
         }
 
         async function guardarProducto(e) {
@@ -396,168 +200,62 @@
             const id = document.getElementById('prod-id').value.trim();
             const nombre = document.getElementById('prod-nombre').value.trim();
             const categoria = document.getElementById('prod-categoria').value.trim();
-            const stockVal = parseInt(document.getElementById('prod-stock').value, 10);
-            const stock = isNaN(stockVal) ? 0 : stockVal;
+            const stock = parseInt(document.getElementById('prod-stock').value, 10) || 0;
             const imagen = document.getElementById('prod-imagen').value || '';
-
+            const rangos = [];
             const p1 = document.getElementById('precio1').value.trim();
-            const p2 = document.getElementById('precio2').value.trim();
             const p3 = document.getElementById('precio3').value.trim();
-
-            let rangos = [];
-
-            if (p1 !== '') {
-                rangos.push({ 
-                    min: parseInt(document.getElementById('min1').value, 10) || 1, 
-                    max: parseInt(document.getElementById('max1').value, 10) || 50, 
-                    precio: !isNaN(p1) && p1 !== '' ? Number(p1) : p1 
-                });
-            }
-
-            if (p2 !== '') {
-                rangos.push({ 
-                    min: parseInt(document.getElementById('min2').value, 10) || 51, 
-                    max: parseInt(document.getElementById('max2').value, 10) || 99, 
-                    precio: !isNaN(p2) && p2 !== '' ? Number(p2) : p2 
-                });
-            }
-
-            if (p3 !== '') {
-                rangos.push({ 
-                    min: parseInt(document.getElementById('min3').value, 10) || 100, 
-                    max: 999999, 
-                    precio: !isNaN(p3) && p3 !== '' ? Number(p3) : p3 
-                });
-            }
-
-            const payload = { id, nombre, categoria, stock, imagen, rangos };
-
-            try {
-                let res = await fetch('/api/productos', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(payload)
-                });
-
-                if (!res.ok && (res.status === 404 || res.status === 405)) {
-                    res = await fetch(`/api/productos/${encodeURIComponent(id)}`, {
-                        method: 'PUT',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify(payload)
-                    });
-                }
-
-                let data = {};
-                try { data = await res.json(); } catch(err) {}
-
-                if (res.ok || data.exito || data.id || data.acknowledged) {
-                    alert('¡Producto guardado correctamente!');
-                    cancelarEdicion();
-                    await cargarProductos();
-                } else {
-                    const detalle = data.error || data.mensaje || data.message || `Código ${res.status}`;
-                    alert('Error al guardar el producto: ' + detalle);
-                }
-            } catch (err) {
-                alert('Error de conexión al guardar producto: ' + err.message);
-            }
+            if (p1) rangos.push({ min: parseInt(document.getElementById('min1').value, 10) || 1, max: parseInt(document.getElementById('max1').value, 10) || 50, precio: isNaN(p1) ? p1 : Number(p1) });
+            if (p3) rangos.push({ min: 100, max: 999999, precio: isNaN(p3) ? p3 : Number(p3) });
+            await fetch('/api/productos', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id, nombre, categoria, stock, imagen, rangos }) });
+            cargarProductos();
         }
 
-        async function eliminarProducto(id) {
-            if (!confirm(`¿Eliminar producto ${id}?`)) return;
-            const res = await fetch(`/api/productos/${encodeURIComponent(id)}`, { method: 'DELETE' });
-            if ((await res.json()).exito) cargarProductos();
-        }
+        async function eliminarProducto(id) { await fetch(`/api/productos/${encodeURIComponent(id)}`, { method: 'DELETE' }); cargarProductos(); }
 
         async function cargarAdminResenas() {
-            try {
-                const res = await fetch('/api/resenas');
-                const resenas = await res.json();
-                const div = document.getElementById('admin-resenas-container');
-                if (resenas.length === 0) { div.innerHTML = '<p>No hay reseñas registradas.</p>'; return; }
-                div.innerHTML = `<table><tr><th>Cliente</th><th>Calificación</th><th>Comentario</th><th>Fecha</th><th>Acciones</th></tr>` +
-                    resenas.map(r => `
-                        <tr>
-                            <td><b>${r.nombre}</b></td>
-                            <td>⭐ ${r.estrellas}/5</td>
-                            <td>${r.comentario}</td>
-                            <td>${r.fecha}</td>
-                            <td><button class="btn-danger" onclick="eliminarResena('${r._id}')">🗑</button></td>
-                        </tr>
-                    `).join('') + `</table>`;
-            } catch (e) { document.getElementById('admin-resenas-container').innerHTML = 'Error al cargar reseñas.'; }
+            const resenas = await (await fetch('/api/resenas')).json();
+            document.getElementById('admin-resenas-container').innerHTML = `<table><tr><th>Cliente</th><th>Comentario</th><th>Acción</th></tr>` + resenas.map(r => `<tr><td>${r.nombre}</td><td>${r.comentario}</td><td><button class="btn-danger" onclick="eliminarResena('${r._id}')">🗑️</button></td></tr>`).join('') + `</table>`;
         }
-
-        async function eliminarResena(id) {
-            if (!confirm('¿Eliminar esta reseña?')) return;
-            const res = await fetch(`/api/resenas/${id}`, { method: 'DELETE' });
-            if ((await res.json()).exito) cargarAdminResenas();
-        }
+        async function eliminarResena(id) { await fetch(`/api/resenas/${id}`, { method: 'DELETE' }); cargarAdminResenas(); }
 
         async function cargarPedidos() {
-            try {
-                const res = await fetch('/api/pedidos'); globalPedidos = await res.json();
-                aplicarFiltrosYRenderizar(); calcularMetricas(globalPedidos);
-            } catch (e) {}
+            globalPedidos = await (await fetch('/api/pedidos')).json();
+            document.getElementById('stat-ventas').innerText = `$${globalPedidos.reduce((a, p) => a + (p.total || 0), 0).toFixed(2)}`;
+            document.getElementById('stat-pendientes').innerText = globalPedidos.filter(p => p.estado === 'Pendiente').length;
+            document.getElementById('stat-total-pedidos').innerText = globalPedidos.length;
+            filtrarPedidos();
         }
 
-        async function cargarPedidosSilencioso() {
-            try {
-                const res = await fetch('/api/pedidos'); globalPedidos = await res.json();
-                aplicarFiltrosYRenderizar(); calcularMetricas(globalPedidos);
-            } catch (e) {}
-        }
-
-        function calcularMetricas(pedidos) {
-            document.getElementById('stat-ventas').innerText = `$${pedidos.reduce((acc, p) => acc + (p.total || 0), 0).toFixed(2)}`;
-            document.getElementById('stat-pendientes').innerText = pedidos.filter(p => p.estado === 'Pendiente').length;
-            document.getElementById('stat-total-pedidos').innerText = pedidos.length;
-        }
-
-        function cambiarFiltroPedido(estado, btn) {
-            filtroPedidoActual = estado; 
-            aplicarFiltrosYRenderizar();
-        }
-
-        function aplicarFiltrosYRenderizar() {
+        function filtrarPedidos() {
             const t = document.getElementById('buscador').value.toLowerCase();
-            renderizarPedidos(globalPedidos.filter(p => (p.cliente.nombre.toLowerCase().includes(t) || p.cliente.telefono.toLowerCase().includes(t) || String(p.folio).includes(t)) && (filtroPedidoActual === 'todos' || p.estado === filtroPedidoActual)));
+            const list = globalPedidos.filter(p => (p.cliente?.nombre || '').toLowerCase().includes(t) || String(p.folio).includes(t));
+            document.getElementById('pedidos-container').innerHTML = list.map(p => `<div class="pedido-ticket"><b>Folio #${p.folio}</b><div>${p.cliente?.nombre || ''} · $${Number(p.total || 0).toFixed(2)}</div><select onchange="cambiarEstado('${p.folio}',this.value)"><option value="Pendiente" ${p.estado==='Pendiente'?'selected':''}>Pendiente</option><option value="En proceso" ${p.estado==='En proceso'?'selected':''}>En proceso</option><option value="Entregado" ${p.estado==='Entregado'?'selected':''}>Entregado</option></select></div>`).join('');
+        }
+        async function cambiarEstado(folio, estado) { await fetch(`/api/pedidos/${folio}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ estado }) }); cargarPedidos(); }
+
+        async function cargarPanelIA() {
+            try {
+                const res = await fetch('/api/agent/panel');
+                const data = await res.json();
+                document.getElementById('km-ia-meta').innerText = `Léxico v${data.versionLexico} · Eventos: ${data.metricas.totalEventos} · Escalamiento: ${data.metricas.tasaEscalamiento}% · Baja confianza: ${data.metricas.tasaBajaConfianza}%`;
+                const list = document.getElementById('km-escalados-lista');
+                if (!data.escalados?.length) { list.innerHTML = '<p style="color:#64748b; font-size:13px;">Sin casos en "Requiere atención".</p>'; return; }
+                list.innerHTML = data.escalados.map(s => {
+                    const ultimoUser = [...(s.historial || [])].reverse().find(m => m.role === 'user')?.text || '';
+                    return `<div class="pedido-ticket"><div><b>Sesión:</b> ${s.sessionId} · <b>Cambios:</b> ${s.cambios || 0}<p style="margin:6px 0; font-size:13px;"><b>Último mensaje:</b> ${ultimoUser}</p></div><div><input type="text" id="resp-${s.sessionId}" placeholder="Respuesta aprobada para enseñar al motor..." style="margin-bottom:8px;" /><button type="button" onclick="ensenarIA('${s.sessionId}', ${JSON.stringify(ultimoUser)})">Guardar y enseñar al motor</button></div></div>`;
+                }).join('');
+            } catch (e) {}
         }
 
-        function filtrarPedidos() { aplicarFiltrosYRenderizar(); }
-
-        function renderizarPedidos(pedidos) {
-            const div = document.getElementById('pedidos-container');
-            if (pedidos.length === 0) { div.innerHTML = '<p>No hay pedidos.</p>'; return; }
-            div.innerHTML = pedidos.map(p => `
-                <div class="pedido-ticket">
-                    <div>
-                        <div style="display:flex; justify-content:space-between; border-bottom:1px solid var(--border); padding-bottom:8px; margin-bottom:10px;">
-                            <b style="color:var(--primary);">Folio #${p.folio}</b><span style="font-size:11px; color:#64748b;">${p.fecha}</span>
-                        </div>
-                        <p style="margin:4px 0; font-size:13px;"><b>Cliente:</b> ${p.cliente.nombre}</p>
-                        <p style="margin:4px 0; font-size:13px;"><b>Teléfono:</b> ${p.cliente.telefono}</p>
-                        <p style="margin:4px 0; font-size:13px;"><b>Pago:</b> ${p.metodoPago || 'Efectivo'}</p>
-                        <hr style="border:0; border-top:1px dashed var(--border); margin:10px 0;">
-                        <div style="font-size:13px;">${p.productos.map(prod => `<p style="margin:4px 0;"><b>${prod.cantidad}x</b> ${prod.nombre}</p>${prod.personalizacion ? `<div style="background:#f8fafc; border:1px solid var(--border); padding:6px; border-radius:6px; font-size:12px; margin:6px 0;">💬 ${prod.personalizacion}</div>` : ''}${prod.diseno ? `<div style="margin-top:8px;"><a href="${prod.diseno}" target="_blank"><img src="${prod.diseno}" style="width:100%; max-height:160px; object-fit:contain; border:1px solid var(--border); border-radius:6px;"></a></div>` : ''}`).join('')}</div>
-                    </div>
-                    <div>
-                        <p style="margin:12px 0 8px 0; font-size:14px;"><b>Total:</b> $${p.total.toFixed(2)}</p>
-                        <div style="display:flex; gap:8px;">
-                            <select onchange="cambiarEstado('${p.folio}', this.value)" style="padding:6px; font-size:12px; flex:1;">
-                                <option value="Pendiente" ${p.estado === 'Pendiente' ? 'selected' : ''}>🟡 Pendiente</option>
-                                <option value="En proceso" ${p.estado === 'En proceso' ? 'selected' : ''}>🔵 En Proceso</option>
-                                <option value="Entregado" ${p.estado === 'Entregado' ? 'selected' : ''}>🟢 Entregado</option>
-                            </select>
-                            <button class="btn-danger" onclick="eliminarPedido('${p.folio}')">🗑</button>
-                        </div>
-                    </div>
-                </div>
-            `).join('');
+        async function ensenarIA(sessionId, textoCliente) {
+            const respuestaAprobada = document.getElementById(`resp-${sessionId}`)?.value.trim();
+            if (!respuestaAprobada) return;
+            await fetch('/api/agent/feedback', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ sessionId, textoCliente, correccion: { resueltoEnAdmin: true }, intencion: 'faq', respuestaAprobada }) });
+            cargarPanelIA();
         }
-
-        async function cambiarEstado(folio, est) { await fetch(`/api/pedidos/${folio}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ estado: est }) }); cargarPedidosSilencioso(); }
-        async function eliminarPedido(folio) { if (confirm(`¿Eliminar #${folio}?`)) { await fetch(`/api/pedidos/${folio}`, { method: 'DELETE' }); cargarPedidos(); } }
+        async function consolidarIA() { await fetch('/api/agent/consolidar', { method: 'POST' }); cargarPanelIA(); }
+        async function rollbackIA() { const version = document.getElementById('km-rollback-ver').value; await fetch('/api/agent/rollback', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ version }) }); cargarPanelIA(); }
 
         cargarTodo();
     </script>
