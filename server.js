@@ -161,11 +161,15 @@ app.get('/api/admin/session', requiereAdmin, (req, res) => {
     return res.json({ ok: true });
 });
 
-// Ruta secreta para servir el panel privado
+// Ruta secreta para servir tu admin.html existente
 app.get(ADMIN_PATH, (req, res) => {
     res.setHeader('X-Robots-Tag', 'noindex, nofollow');
     res.setHeader('Cache-Control', 'no-store');
-    res.sendFile(path.join(__dirname, 'privado', 'panel.html'));
+    res.sendFile(path.join(__dirname, 'admin.html'), (err) => {
+        if (err && !res.headersSent) {
+            res.status(err.statusCode || 404).send('Not Found');
+        }
+    });
 });
 
 // Bloquear rutas obvias y archivos internos
@@ -289,9 +293,9 @@ app.get('/api/rastreo', async (req, res) => {
         const q = req.query.q;
         if (!q) return res.json([]);
         const numQ = Number(q);
-        let condiciones = [
-            { "cliente.telefono": new RegExp(q, 'i') },
-            { "cliente.nombre": new RegExp(q, 'i') }
+        const condiciones = [
+            { 'cliente.telefono': new RegExp(q, 'i') },
+            { 'cliente.nombre': new RegExp(q, 'i') }
         ];
         if (!isNaN(numQ)) condiciones.push({ folio: numQ });
         res.json(await Pedido.find({ $or: condiciones }));
