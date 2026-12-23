@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
     <title>Kromantra | Panel de Administración</title>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <style>
@@ -11,9 +12,11 @@
         header { background: linear-gradient(135deg, #4f46e5, #9333ea); color: white; padding: 20px; text-align: center; border-radius: 12px; margin-bottom: 20px; }
         h1 { margin: 0; font-size: 22px; } p { margin: 5px 0 0 0; font-size: 13px; opacity: 0.9; }
         .container { max-width: 1050px; margin: 0 auto; }
-        .btn-volver { display: inline-block; margin-bottom: 15px; background: #e2e8f0; color: #1e293b; padding: 8px 14px; border-radius: 6px; text-decoration: none; font-weight: 600; font-size: 13px; }
+        .topbar { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 15px; flex-wrap: wrap; }
+        .btn-volver { display: inline-block; background: #e2e8f0; color: #1e293b; padding: 8px 14px; border-radius: 6px; text-decoration: none; font-weight: 600; font-size: 13px; }
+        .btn-salir { background: #334155; color: #fff; padding: 8px 14px; border-radius: 6px; border: none; font-weight: 600; font-size: 13px; cursor: pointer; width: auto; }
         .nav-tabs { display: flex; gap: 10px; margin-bottom: 20px; border-bottom: 2px solid var(--border); padding-bottom: 10px; flex-wrap: wrap; }
-        .nav-tab { background: white; border: 1px solid var(--border); padding: 10px 18px; border-radius: 8px; font-weight: 600; font-size: 13px; cursor: pointer; color: #475569; }
+        .nav-tab { background: white; border: 1px solid var(--border); padding: 10px 18px; border-radius: 8px; font-weight: 600; font-size: 13px; cursor: pointer; color: #475569; width: auto; }
         .nav-tab.active { background: var(--primary); color: white; border-color: var(--primary); }
         .admin-seccion { display: none; }
         .admin-seccion.activo { display: block; }
@@ -36,22 +39,29 @@
         .search-box { width: 100%; padding: 8px 12px; margin-bottom: 10px; border: 1px solid var(--border); border-radius: 6px; font-size: 13px; box-sizing: border-box; }
         .pedidos-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 15px; margin-top: 15px; }
         .pedido-ticket { background: white; border: 1px solid var(--border); border-radius: 10px; padding: 15px; display: flex; flex-direction: column; justify-content: space-between; }
+        .login-overlay { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.72); display: flex; align-items: center; justify-content: center; padding: 20px; z-index: 9999; }
+        .login-box { background: #fff; border-radius: 12px; padding: 24px; width: 100%; max-width: 380px; border: 1px solid var(--border); }
+        .login-error { color: #e11d48; font-size: 13px; margin-top: 8px; min-height: 18px; }
+        .hidden { display: none !important; }
     </style>
 </head>
 <body>
-    <script>
-        (function verificarAccesoAdmin() {
-            const PIN_SECRETO = '4321';
-            if (localStorage.getItem('kromantra_admin_ok') !== PIN_SECRETO) {
-                const ingreso = prompt('🔒 Ingresa el PIN de administración:');
-                if (ingreso === PIN_SECRETO) localStorage.setItem('kromantra_admin_ok', PIN_SECRETO);
-                else { alert('PIN incorrecto.'); window.location.href = '/'; }
-            }
-        })();
-    </script>
+    <div id="login-overlay" class="login-overlay">
+        <form id="form-login" class="login-box" onsubmit="iniciarSesionAdmin(event)">
+            <h2 style="margin-bottom:10px;">🔒 Acceso Administrativo</h2>
+            <p style="color:#64748b; font-size:13px; margin-bottom:14px;">Ingresa tu contraseña configurada en el servidor.</p>
+            <label for="admin-password">Contraseña</label>
+            <input type="password" id="admin-password" autocomplete="current-password" required style="margin-bottom:12px;">
+            <button type="submit">Entrar</button>
+            <div id="login-error" class="login-error"></div>
+        </form>
+    </div>
 
-    <div class="container">
-        <a href="/" class="btn-volver">← Ir a la Tienda</a>
+    <div class="container hidden" id="admin-app">
+        <div class="topbar">
+            <a href="/" class="btn-volver">← Ir a la Tienda</a>
+            <button type="button" class="btn-salir" onclick="cerrarSesionAdmin()">Cerrar sesión</button>
+        </div>
         <header>
             <h1>Panel de Administración Kromantra</h1>
             <p>Control limpio y organizado por secciones</p>
@@ -125,7 +135,6 @@
             <div class="card"><h2>⭐ Gestión de Reseñas</h2><div id="admin-resenas-container">Cargando reseñas...</div></div>
         </div>
 
-        <!-- SECCIÓN IA PROPIA -->
         <div id="seccion-ia" class="admin-seccion">
             <div class="card">
                 <div style="display:flex; flex-wrap:wrap; gap:10px; justify-content:space-between; align-items:center;">
@@ -146,6 +155,59 @@
 
     <script>
         let globalPedidos = [];
+        const ensenarPayloads = {};
+
+        function mostrarLogin(mensaje = '') {
+            document.getElementById('admin-app').classList.add('hidden');
+            document.getElementById('login-overlay').classList.remove('hidden');
+            document.getElementById('login-error').textContent = mensaje;
+        }
+
+        function mostrarPanel() {
+            document.getElementById('login-overlay').classList.add('hidden');
+            document.getElementById('admin-app').classList.remove('hidden');
+            document.getElementById('login-error').textContent = '';
+        }
+
+        async function apiFetch(url, options = {}) {
+            const res = await fetch(url, {
+                ...options,
+                credentials: 'same-origin',
+                headers: {
+                    ...(options.body ? { 'Content-Type': 'application/json' } : {}),
+                    ...(options.headers || {})
+                }
+            });
+            if (res.status === 401) {
+                mostrarLogin('Tu sesión expiró o no está autorizada.');
+                throw new Error('401');
+            }
+            return res;
+        }
+
+        async function iniciarSesionAdmin(e) {
+            e.preventDefault();
+            const password = document.getElementById('admin-password').value;
+            const res = await fetch('/api/admin/login', {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ password })
+            });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) {
+                mostrarLogin(data.error || 'Contraseña incorrecta.');
+                return;
+            }
+            document.getElementById('admin-password').value = '';
+            mostrarPanel();
+            cargarTodo();
+        }
+
+        async function cerrarSesionAdmin() {
+            await fetch('/api/admin/logout', { method: 'POST', credentials: 'same-origin' });
+            mostrarLogin('Sesión cerrada.');
+        }
 
         function cambiarSeccion(seccionId, btn) {
             document.querySelectorAll('.admin-seccion').forEach(s => s.classList.remove('activo'));
@@ -154,11 +216,17 @@
             btn.classList.add('active');
         }
 
-        async function cargarTodo() { cargarConfig(); cargarProductos(); cargarPedidos(); cargarAdminResenas(); cargarPanelIA(); }
+        async function cargarTodo() {
+            cargarConfig();
+            cargarProductos();
+            cargarPedidos();
+            cargarAdminResenas();
+            cargarPanelIA();
+        }
 
         async function cargarConfig() {
             try {
-                const d = await (await fetch('/api/config')).json();
+                const d = await (await apiFetch('/api/config')).json();
                 if (!d) return;
                 document.getElementById('cfg-titulo').value = d.titulo || '';
                 document.getElementById('cfg-subtitulo').value = d.subtitulo || '';
@@ -171,14 +239,17 @@
 
         async function guardarConfig(e) {
             e.preventDefault();
-            await fetch('/api/config', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({
-                titulo: document.getElementById('cfg-titulo').value.trim(),
-                subtitulo: document.getElementById('cfg-subtitulo').value.trim(),
-                quienesSomos: document.getElementById('cfg-quienes').value.trim(),
-                whatsapp: document.getElementById('cfg-whatsapp').value.trim(),
-                banco: document.getElementById('cfg-banco').value.trim(),
-                titular: document.getElementById('cfg-titular').value.trim()
-            }) });
+            await apiFetch('/api/config', {
+                method: 'POST',
+                body: JSON.stringify({
+                    titulo: document.getElementById('cfg-titulo').value.trim(),
+                    subtitulo: document.getElementById('cfg-subtitulo').value.trim(),
+                    quienesSomos: document.getElementById('cfg-quienes').value.trim(),
+                    whatsapp: document.getElementById('cfg-whatsapp').value.trim(),
+                    banco: document.getElementById('cfg-banco').value.trim(),
+                    titular: document.getElementById('cfg-titular').value.trim()
+                })
+            });
             alert('Configuración guardada.');
         }
 
@@ -191,8 +262,13 @@
         }
 
         async function cargarProductos() {
-            const prods = await (await fetch('/api/productos')).json();
-            document.getElementById('productos-container').innerHTML = `<table><tr><th>ID</th><th>Nombre</th><th>Stock</th><th>Acción</th></tr>` + prods.map(p => `<tr><td>${p.id}</td><td>${p.nombre}</td><td>${p.stock ?? 0}</td><td><button class="btn-danger" onclick="eliminarProducto('${p.id}')">🗑️</button></td></tr>`).join('') + `</table>`;
+            try {
+                const prods = await (await apiFetch('/api/productos')).json();
+                document.getElementById('productos-container').innerHTML =
+                    `<table><tr><th>ID</th><th>Nombre</th><th>Stock</th><th>Acción</th></tr>` +
+                    prods.map(p => `<tr><td>${p.id}</td><td>${p.nombre}</td><td>${p.stock ?? 0}</td><td><button class="btn-danger" onclick="eliminarProducto('${encodeURIComponent(p.id)}')">🗑️</button></td></tr>`).join('') +
+                    `</table>`;
+            } catch (e) {}
         }
 
         async function guardarProducto(e) {
@@ -207,57 +283,118 @@
             const p3 = document.getElementById('precio3').value.trim();
             if (p1) rangos.push({ min: parseInt(document.getElementById('min1').value, 10) || 1, max: parseInt(document.getElementById('max1').value, 10) || 50, precio: isNaN(p1) ? p1 : Number(p1) });
             if (p3) rangos.push({ min: 100, max: 999999, precio: isNaN(p3) ? p3 : Number(p3) });
-            await fetch('/api/productos', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id, nombre, categoria, stock, imagen, rangos }) });
+            await apiFetch('/api/productos', {
+                method: 'POST',
+                body: JSON.stringify({ id, nombre, categoria, stock, imagen, rangos })
+            });
             cargarProductos();
         }
 
-        async function eliminarProducto(id) { await fetch(`/api/productos/${encodeURIComponent(id)}`, { method: 'DELETE' }); cargarProductos(); }
+        async function eliminarProducto(id) {
+            await apiFetch(`/api/productos/${id}`, { method: 'DELETE' });
+            cargarProductos();
+        }
 
         async function cargarAdminResenas() {
-            const resenas = await (await fetch('/api/resenas')).json();
-            document.getElementById('admin-resenas-container').innerHTML = `<table><tr><th>Cliente</th><th>Comentario</th><th>Acción</th></tr>` + resenas.map(r => `<tr><td>${r.nombre}</td><td>${r.comentario}</td><td><button class="btn-danger" onclick="eliminarResena('${r._id}')">🗑️</button></td></tr>`).join('') + `</table>`;
+            try {
+                const resenas = await (await apiFetch('/api/resenas')).json();
+                document.getElementById('admin-resenas-container').innerHTML =
+                    `<table><tr><th>Cliente</th><th>Comentario</th><th>Acción</th></tr>` +
+                    resenas.map(r => `<tr><td>${r.nombre}</td><td>${r.comentario}</td><td><button class="btn-danger" onclick="eliminarResena('${r._id}')">🗑️</button></td></tr>`).join('') +
+                    `</table>`;
+            } catch (e) {}
         }
-        async function eliminarResena(id) { await fetch(`/api/resenas/${id}`, { method: 'DELETE' }); cargarAdminResenas(); }
+
+        async function eliminarResena(id) {
+            await apiFetch(`/api/resenas/${id}`, { method: 'DELETE' });
+            cargarAdminResenas();
+        }
 
         async function cargarPedidos() {
-            globalPedidos = await (await fetch('/api/pedidos')).json();
-            document.getElementById('stat-ventas').innerText = `$${globalPedidos.reduce((a, p) => a + (p.total || 0), 0).toFixed(2)}`;
-            document.getElementById('stat-pendientes').innerText = globalPedidos.filter(p => p.estado === 'Pendiente').length;
-            document.getElementById('stat-total-pedidos').innerText = globalPedidos.length;
-            filtrarPedidos();
+            try {
+                globalPedidos = await (await apiFetch('/api/pedidos')).json();
+                document.getElementById('stat-ventas').innerText = `$${globalPedidos.reduce((a, p) => a + (p.total || 0), 0).toFixed(2)}`;
+                document.getElementById('stat-pendientes').innerText = globalPedidos.filter(p => p.estado === 'Pendiente').length;
+                document.getElementById('stat-total-pedidos').innerText = globalPedidos.length;
+                filtrarPedidos();
+            } catch (e) {}
         }
 
         function filtrarPedidos() {
             const t = document.getElementById('buscador').value.toLowerCase();
             const list = globalPedidos.filter(p => (p.cliente?.nombre || '').toLowerCase().includes(t) || String(p.folio).includes(t));
-            document.getElementById('pedidos-container').innerHTML = list.map(p => `<div class="pedido-ticket"><b>Folio #${p.folio}</b><div>${p.cliente?.nombre || ''} · $${Number(p.total || 0).toFixed(2)}</div><select onchange="cambiarEstado('${p.folio}',this.value)"><option value="Pendiente" ${p.estado==='Pendiente'?'selected':''}>Pendiente</option><option value="En proceso" ${p.estado==='En proceso'?'selected':''}>En proceso</option><option value="Entregado" ${p.estado==='Entregado'?'selected':''}>Entregado</option></select></div>`).join('');
+            document.getElementById('pedidos-container').innerHTML = list.map(p =>
+                `<div class="pedido-ticket"><b>Folio #${p.folio}</b><div>${p.cliente?.nombre || ''} · $${Number(p.total || 0).toFixed(2)}</div><select onchange="cambiarEstado('${p.folio}',this.value)"><option value="Pendiente" ${p.estado==='Pendiente'?'selected':''}>Pendiente</option><option value="En proceso" ${p.estado==='En proceso'?'selected':''}>En proceso</option><option value="Entregado" ${p.estado==='Entregado'?'selected':''}>Entregado</option></select></div>`
+            ).join('');
         }
-        async function cambiarEstado(folio, estado) { await fetch(`/api/pedidos/${folio}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ estado }) }); cargarPedidos(); }
+
+        async function cambiarEstado(folio, estado) {
+            await apiFetch(`/api/pedidos/${folio}`, {
+                method: 'PUT',
+                body: JSON.stringify({ estado })
+            });
+            cargarPedidos();
+        }
 
         async function cargarPanelIA() {
             try {
-                const res = await fetch('/api/agent/panel');
+                const res = await apiFetch('/api/agent/panel');
                 const data = await res.json();
                 document.getElementById('km-ia-meta').innerText = `Léxico v${data.versionLexico} · Eventos: ${data.metricas.totalEventos} · Escalamiento: ${data.metricas.tasaEscalamiento}% · Baja confianza: ${data.metricas.tasaBajaConfianza}%`;
                 const list = document.getElementById('km-escalados-lista');
-                if (!data.escalados?.length) { list.innerHTML = '<p style="color:#64748b; font-size:13px;">Sin casos en "Requiere atención".</p>'; return; }
-                list.innerHTML = data.escalados.map(s => {
+                if (!data.escalados?.length) {
+                    list.innerHTML = '<p style="color:#64748b; font-size:13px;">Sin casos en "Requiere atención".</p>';
+                    return;
+                }
+                list.innerHTML = data.escalados.map((s, idx) => {
                     const ultimoUser = [...(s.historial || [])].reverse().find(m => m.role === 'user')?.text || '';
-                    return `<div class="pedido-ticket"><div><b>Sesión:</b> ${s.sessionId} · <b>Cambios:</b> ${s.cambios || 0}<p style="margin:6px 0; font-size:13px;"><b>Último mensaje:</b> ${ultimoUser}</p></div><div><input type="text" id="resp-${s.sessionId}" placeholder="Respuesta aprobada para enseñar al motor..." style="margin-bottom:8px;" /><button type="button" onclick="ensenarIA('${s.sessionId}', ${JSON.stringify(ultimoUser)})">Guardar y enseñar al motor</button></div></div>`;
+                    const key = `esc_${idx}`;
+                    ensenarPayloads[key] = { sessionId: s.sessionId, textoCliente: ultimoUser };
+                    return `<div class="pedido-ticket"><div><b>Sesión:</b> ${s.sessionId} · <b>Cambios:</b> ${s.cambios || 0}<p style="margin:6px 0; font-size:13px;"><b>Último mensaje:</b> ${ultimoUser}</p></div><div><input type="text" id="resp-${idx}" placeholder="Respuesta aprobada para enseñar al motor..." style="margin-bottom:8px;" /><button type="button" onclick="ensenarIA('${key}', ${idx})">Guardar y enseñar al motor</button></div></div>`;
                 }).join('');
             } catch (e) {}
         }
 
-        async function ensenarIA(sessionId, textoCliente) {
-            const respuestaAprobada = document.getElementById(`resp-${sessionId}`)?.value.trim();
-            if (!respuestaAprobada) return;
-            await fetch('/api/agent/feedback', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ sessionId, textoCliente, correccion: { resueltoEnAdmin: true }, intencion: 'faq', respuestaAprobada }) });
+        async function ensenarIA(key, idx) {
+            const respuestaAprobada = document.getElementById(`resp-${idx}`)?.value.trim();
+            const payload = ensenarPayloads[key];
+            if (!respuestaAprobada || !payload) return;
+            await apiFetch('/api/agent/feedback', {
+                method: 'POST',
+                body: JSON.stringify({
+                    sessionId: payload.sessionId,
+                    textoCliente: payload.textoCliente,
+                    correccion: { resueltoEnAdmin: true },
+                    intencion: 'faq',
+                    respuestaAprobada
+                })
+            });
             cargarPanelIA();
         }
-        async function consolidarIA() { await fetch('/api/agent/consolidar', { method: 'POST' }); cargarPanelIA(); }
-        async function rollbackIA() { const version = document.getElementById('km-rollback-ver').value; await fetch('/api/agent/rollback', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ version }) }); cargarPanelIA(); }
 
-        cargarTodo();
+        async function consolidarIA() {
+            await apiFetch('/api/agent/consolidar', { method: 'POST' });
+            cargarPanelIA();
+        }
+
+        async function rollbackIA() {
+            const version = document.getElementById('km-rollback-ver').value;
+            await apiFetch('/api/agent/rollback', {
+                method: 'POST',
+                body: JSON.stringify({ version })
+            });
+            cargarPanelIA();
+        }
+
+        (async function init() {
+            const res = await fetch('/api/admin/session', { credentials: 'same-origin' });
+            if (res.ok) {
+                mostrarPanel();
+                cargarTodo();
+            } else {
+                mostrarLogin();
+            }
+        })();
     </script>
 </body>
 </html>
