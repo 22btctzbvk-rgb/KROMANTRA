@@ -399,13 +399,31 @@
         const KM_DENSIDADES_VALIDAS = new Set(['normal', 'compacta', 'enfoque']);
 
         let configGlobal = { whatsapp: '525514494333', tarjeta: '4152314063676335', titular: 'Carolina Perez Mendez', banco: 'BBVA' };
-        let carrito = [], productosGlobal = [], categoriaSeleccionada = 'todos', productoSeleccionadoIndex = null;
+        let carrito = [], productosGlobal = [], materialesPagina = [], categoriaSeleccionada = 'todos', productoSeleccionadoIndex = null;
 
         function esUrlImagenSegura(url) {
             if (!url || typeof url !== 'string') return false;
             const clean = url.trim();
             if (!clean || clean.includes('via.placeholder.com')) return false;
             return clean.startsWith('data:image/') || clean.startsWith('/') || clean.startsWith('https://') || clean.startsWith('http://') || !clean.includes('://');
+        }
+
+        function obtenerContextoPagina() {
+            const categorias = [...new Set(
+                (productosGlobal || [])
+                    .map(p => String(p?.categoria || '').trim())
+                    .filter(Boolean)
+            )];
+
+            const materialesDOM = [...document.querySelectorAll('#materiales-container .material-item')]
+                .map(el => ({
+                    titulo: (el.querySelector('b')?.textContent || '').trim(),
+                    descripcion: (el.querySelector('span')?.textContent || '').trim()
+                }))
+                .filter(m => m.titulo || m.descripcion);
+
+            const materiales = materialesPagina.length ? materialesPagina : materialesDOM;
+            return { materiales, categorias };
         }
 
         function aplicarEsteticaIA(ui = {}) {
@@ -471,6 +489,10 @@
 
                     const mats = (data.materiales || []).filter(m => (m?.titulo || '').trim() || (m?.descripcion || '').trim());
                     if (mats.length) {
+                        materialesPagina = mats.map(m => ({
+                            titulo: String(m?.titulo || '').trim(),
+                            descripcion: String(m?.descripcion || '').trim()
+                        }));
                         document.getElementById('materiales-container').innerHTML = mats
                             .map(m => `<div class="material-item"><b>${m.titulo || ''}</b><span>${m.descripcion || ''}</span></div>`)
                             .join('');
@@ -715,7 +737,9 @@
                     confirmBtn.style.display = 'none';
                     return;
                 }
-                const itemsTxt = draft.items.map(i => `${i.cantidad}x ${i.nombre} (${i.textoGrabado || 'sin texto'})`).join(' · ');
+                const itemsTxt = draft.items
+                    .map(i => `${i.cantidad}x ${i.nombre}${i.material ? ` [${i.material}]` : ''} (${i.textoGrabado || 'sin texto'})`)
+                    .join(' · ');
                 const total = draft.items.reduce((s, i) => s + Number(i.total || 0), 0);
                 draftEl.textContent = `${itemsTxt} — Total: $${total.toFixed(2)}`;
                 const listo = draft.items.every(i => i.textoGrabado && i.tipografia) && draft.cliente?.nombre && draft.cliente?.telefono && draft.metodoPago;
@@ -727,7 +751,12 @@
                     const res = await fetch('/api/chat', {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ sessionId, mensaje, confirmar })
+                        body: JSON.stringify({
+                            sessionId,
+                            mensaje,
+                            confirmar,
+                            contextoPagina: obtenerContextoPagina()
+                        })
                     });
                     const data = await res.json();
                     if (data.sessionId) { sessionId = data.sessionId; localStorage.setItem(sidKey, sessionId); }
