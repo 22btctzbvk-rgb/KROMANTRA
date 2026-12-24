@@ -186,7 +186,7 @@ function extraerMaterialesDisponibles(config, contextoPagina, producto) {
   if (producto?.material) pushItem(producto.material);
   if (producto?.categoria) pushItem(producto.categoria);
 
-  for (const m of (contextoPagina?.materiales || [])) {
+  for (const m of (contextoPagina?.estudio?.materiales || contextoPagina?.materiales || [])) {
     pushItem(m?.titulo);
   }
   for (const m of (config?.materiales || [])) {
@@ -363,7 +363,48 @@ function evaluarIntencion(texto, knowledgeDocs, lexicon) {
   return mejor;
 }
 
-function construirRespuestaPregunta({ texto, norm, productos, config, contextoPagina, knowledgeDocs, lexicon }) {
+function responderDesdeEstudioPagina({ texto, norm, estudio, productos, lexicon }) {
+  if (!estudio) return null;
+  const docs = [];
+
+  for (const sec of (estudio.secciones || [])) {
+    docs.push({
+      titulo: sec.titulo || sec.id,
+      cuerpo: sec.texto || '',
+      tokens: tokenizar(`${sec.titulo || ''} ${sec.texto || ''}`, lexicon?.aliases || {})
+    });
+  }
+  for (const p of (estudio.productos || productos || [])) {
+    const rangosTxt = Array.isArray(p.rangos) ? p.rangos.join(', ') : '';
+    const cuerpo = `Categoría: ${p.categoria || 'general'}. Stock: ${p.stock ?? 0}. Precios: ${rangosTxt}`;
+    docs.push({
+      titulo: p.nombre,
+      cuerpo,
+      tokens: tokenizar(`${p.nombre} ${cuerpo}`, lexicon?.aliases || {})
+    });
+  }
+  if (!docs.length) return null;
+
+  const qTokens = tokenizar(texto, lexicon?.aliases || {});
+  const avgLen = docs.reduce((s, d) => s + d.tokens.length, 0) / docs.length;
+
+  let mejor = null;
+  let mejorScore = 0;
+  for (const d of docs) {
+    const bm25 = scoreBM25(qTokens, d.tokens, avgLen);
+    const tri = similitudTrigramas(norm, `${d.titulo} ${d.cuerpo}`);
+    const score = bm25 * 0.45 + tri * 1.6;
+    if (score > mejorScore) {
+      mejorScore = score;
+      mejor = d;
+    }
+  }
+
+  if (!mejor || mejorScore < 0.42) return null;
+  return `${mejor.titulo}: ${mejor.cuerpo}`;
+}
+
+function construirRespuestaPregunta({ texto, norm, productos, config, contextoPagina, estudioActivo, knowledgeDocs, lexicon }) {
   const prodMatch = buscarProductoPorTexto(texto, productos, lexicon);
   const materiales = extraerMaterialesDisponibles(config, contextoPagina, prodMatch);
 
@@ -382,6 +423,15 @@ function construirRespuestaPregunta({ texto, norm, productos, config, contextoPa
       .join(' · ');
     return `${prodMatch.nombre} (${prodMatch.stock ?? 0} disp.) — ${rangosTxt || 'consulta precios en catálogo'}.`;
   }
+
+  const respuestaEstudio = responderDesdeEstudioPagina({
+    texto,
+    norm,
+    estudio: estudioActivo,
+    productos,
+    lexicon
+  });
+  if (respuestaEstudio) return respuestaEstudio;
 
   const tokens = tokenizar(texto, lexicon?.aliases || {});
   const avgLen = (knowledgeDocs || []).reduce((s, d) => s + (d.tokens?.length || 4), 0) / Math.max((knowledgeDocs || []).length, 1);
@@ -605,12 +655,18 @@ function crearControladoresMongoose({ mongoose, Pedido, Producto, Config, Resena
         cliente: { nombre: null, telefono: null, direccion: 'Asistente IA / Recoger' },
         metodoPago: null,
         preferencias: { fuente: null, entrega: null },
-        contexto: { ultimoProductoId: null, ultimaCantidad: null }
+        contexto: { ultimoProductoId: null, ultimaCantidad: null, estudioPagina: null }
       },
       historial: []
     };
-    session.draft.contexto = session.draft.contexto || { ultimoProductoId: null, ultimaCantidad: null };
+    session.draft.contexto = session.draft.contexto || { ultimoProductoId: null, ultimaCantidad: null, estudioPagina: null };
     session.draft.preferencias = session.draft.preferencias || { fuente: null, entrega: null };
+
+    const estudioEntrante = contextoPagina?.estudio;
+    if (estudioEntrante && Array.isArray(estudioEntrante.secciones)) {
+      session.draft.contexto.estudioPagina = estudioEntrante;
+    }
+    const estudioActivo = session.draft.contexto.estudioPagina || contextoPagina?.estudio || null;
 
     const [productos, knowledgeDocs, lexicon, config, promoActiva] = await Promise.all([
       Producto.find().lean(),
@@ -650,7 +706,7 @@ function crearControladoresMongoose({ mongoose, Pedido, Producto, Config, Resena
 
     if (/(limpiar borrador|reiniciar pedido|nuevo pedido)/.test(norm)) {
       session.draft.items = [];
-      session.draft.contexto = { ultimoProductoId: null, ultimaCantidad: null };
+      session.draft.contexto = { ultimoProductoId: null, ultimaCantidad: null, estudioPagina: estudioActivo };
       session.estado = 'abierta';
       session.escalado = false;
       session.motivoEscalamiento = null;
@@ -870,7 +926,6 @@ function crearControladoresMongoose({ mongoose, Pedido, Producto, Config, Resena
     if (/transferencia|spei|clabe|deposito|tarjeta/.test(norm)) session.draft.metodoPago = 'Tarjeta / Transferencia';
     if (/efectivo|recoger/.test(norm)) session.draft.metodoPago = 'Efectivo / Al Recoger';
 
-    // Material alimentado desde la página / BD si el usuario lo menciona en un turno libre
     if (!huboCambioProducto && session.draft.items.length) {
       const ultimoId = session.draft.contexto?.ultimoProductoId;
       const ultimoItem = session.draft.items.find(i => String(i.productoId) === String(ultimoId));
@@ -882,7 +937,6 @@ function crearControladoresMongoose({ mongoose, Pedido, Producto, Config, Resena
       }
     }
 
-    // Modo pregunta libre: responde usando catálogo/config/materiales/FAQ sin secuestrar el pedido
     const esPregunta = esPreguntaLibre(texto, norm);
     const esComandoFlujo =
       confirmar ||
@@ -904,6 +958,7 @@ function crearControladoresMongoose({ mongoose, Pedido, Producto, Config, Resena
         productos,
         config,
         contextoPagina,
+        estudioActivo,
         knowledgeDocs,
         lexicon
       });
