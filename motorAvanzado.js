@@ -176,6 +176,49 @@ function extraerPresupuesto(norm = '') {
   return m ? Number(m[1]) : null;
 }
 
+function extraerMaterialesDisponibles(config, contextoPagina, producto) {
+  const pool = [];
+  const pushItem = (val) => {
+    const clean = String(val || '').trim();
+    if (clean) pool.push(clean);
+  };
+
+  if (producto?.material) pushItem(producto.material);
+  if (producto?.categoria) pushItem(producto.categoria);
+
+  for (const m of (contextoPagina?.materiales || [])) {
+    pushItem(m?.titulo);
+  }
+  for (const m of (config?.materiales || [])) {
+    pushItem(m?.titulo);
+  }
+
+  const vistos = new Set();
+  return pool.filter(item => {
+    const key = normalizar(item);
+    if (!key || vistos.has(key)) return false;
+    vistos.add(key);
+    return true;
+  });
+}
+
+function detectarMaterialDesdePagina(textoNorm, opcionesMateriales = [], producto = null) {
+  for (const mat of opcionesMateriales) {
+    const matNorm = normalizar(mat);
+    if (matNorm && textoNorm.includes(matNorm)) return mat;
+  }
+  if (producto?.material) return String(producto.material).trim();
+  if (producto?.categoria) return String(producto.categoria).trim();
+  return null;
+}
+
+function esPreguntaLibre(texto = '', norm = '') {
+  const t = String(texto).trim();
+  const tieneSigno = /[?¿]/.test(t);
+  const empiezaInterrogativo = /^(que|qué|como|cómo|cuando|cuándo|donde|dónde|cual|cuál|cuales|cuáles|por que|porque|cuanto|cuánto|se puede|puedo|aceptan|manejan|tienen|hacen)\b/i.test(norm);
+  return tieneSigno || empiezaInterrogativo;
+}
+
 function puntuarProducto(fragmento, producto, lexicon) {
   const norm = normalizar(fragmento);
   if (!norm) return 0;
@@ -318,6 +361,53 @@ function evaluarIntencion(texto, knowledgeDocs, lexicon) {
   }
 
   return mejor;
+}
+
+function construirRespuestaPregunta({ texto, norm, productos, config, contextoPagina, knowledgeDocs, lexicon }) {
+  const prodMatch = buscarProductoPorTexto(texto, productos, lexicon);
+  const materiales = extraerMaterialesDisponibles(config, contextoPagina, prodMatch);
+
+  if (/(material|materiales|grabado|sublimacion|laser|acero|ceramica|madera|acrilico|vidrio)/.test(norm)) {
+    const lista = materiales.length
+      ? materiales.map(m => `• ${m}`).join('\n')
+      : '• Consulta la sección "Materiales y Precisión" en la tienda.';
+    return prodMatch
+      ? `Para ${prodMatch.nombre} (categoría: ${prodMatch.categoria || 'general'}), los materiales disponibles son:\n${lista}`
+      : `Materiales disponibles según la tienda:\n${lista}`;
+  }
+
+  if (prodMatch && /(stock|disponible|hay|precio|cuesta|cuanto|rangos|mayoreo|maneja|tienen)/.test(norm)) {
+    const rangosTxt = (prodMatch.rangos || [])
+      .map(r => `${r.min}${r.max >= 9999 ? '+' : `-${r.max}`} pzas: ${typeof r.precio === 'number' ? `$${r.precio}` : r.precio}`)
+      .join(' · ');
+    return `${prodMatch.nombre} (${prodMatch.stock ?? 0} disp.) — ${rangosTxt || 'consulta precios en catálogo'}.`;
+  }
+
+  const tokens = tokenizar(texto, lexicon?.aliases || {});
+  const avgLen = (knowledgeDocs || []).reduce((s, d) => s + (d.tokens?.length || 4), 0) / Math.max((knowledgeDocs || []).length, 1);
+  let mejorFaq = null;
+  let mejorScore = 0;
+  for (const doc of (knowledgeDocs || [])) {
+    const s = scoreBM25(tokens, doc.tokens || tokenizar(doc.pregunta || ''), avgLen);
+    const tri = similitudTrigramas(norm, doc.pregunta || '');
+    const score = Math.max(s * 0.25, tri);
+    if (s > 1.0 && score > mejorScore) {
+      mejorScore = score;
+      mejorFaq = doc;
+    }
+  }
+  if (mejorFaq?.respuesta) return mejorFaq.respuesta;
+
+  const nombresCatalogo = (productos || []).slice(0, 6).map(p => p.nombre).join(', ');
+  const partes = [];
+  if (nombresCatalogo) partes.push(`Catálogo activo: ${nombresCatalogo}.`);
+  if (config?.tiempoElaboracion) partes.push(`Elaboración: ${config.tiempoElaboracion}.`);
+  if (config?.horarios) partes.push(`Horarios: ${config.horarios}.`);
+  if (config?.banco) partes.push(`Pagos: ${config.banco} y Efectivo / Al Recoger.`);
+
+  return partes.length
+    ? `${partes.join(' ')}\nSi buscas algo puntual (stock, envío, material o diseño), dime cuál y te lo detallo.`
+    : 'Puedo ayudarte con cotizaciones, stock, materiales, horarios, pagos o seguimiento de folio. ¿Qué duda tienes?';
 }
 
 function evaluarViabilidadDiseno(draft, productos, textoNorm) {
@@ -491,6 +581,7 @@ function crearControladoresMongoose({ mongoose, Pedido, Producto, Config, Resena
   async function chatAvanzado(req, res) {
     const body = req.body || {};
     const confirmar = Boolean(body.confirmar);
+    const contextoPagina = body.contextoPagina && typeof body.contextoPagina === 'object' ? body.contextoPagina : null;
     const rawMensaje = typeof body.mensaje === 'string' ? body.mensaje : '';
 
     if (rawMensaje.length > MAX_MENSAJE_CHARS) {
@@ -598,6 +689,7 @@ function crearControladoresMongoose({ mongoose, Pedido, Producto, Config, Resena
           total: Number(p.total || 0),
           esTextoPrecio: Boolean(p.esTextoPrecio),
           textoPrecio: p.textoPrecio || '',
+          material: p.material || p.categoria || null,
           textoGrabado: null,
           tipografia: session.draft.preferencias.fuente || 'Moderna'
         }));
@@ -657,6 +749,10 @@ function crearControladoresMongoose({ mongoose, Pedido, Producto, Config, Resena
       }
       const calc = calcularRangoProducto(producto, cantidad);
       const idx = session.draft.items.findIndex(i => String(i.productoId) === String(producto.id));
+      const opcionesMat = extraerMaterialesDisponibles(config, contextoPagina, producto);
+      const matPrevio = idx >= 0 ? session.draft.items[idx].material : null;
+      const matDetectado = detectarMaterialDesdePagina(norm, opcionesMat, producto) || matPrevio || null;
+
       const item = {
         productoId: producto.id,
         nombre: producto.nombre,
@@ -665,6 +761,7 @@ function crearControladoresMongoose({ mongoose, Pedido, Producto, Config, Resena
         total: calc.total,
         esTextoPrecio: calc.esTexto,
         textoPrecio: calc.textoPrecio,
+        material: matDetectado,
         textoGrabado: idx >= 0 ? session.draft.items[idx].textoGrabado : null,
         tipografia: idx >= 0 ? session.draft.items[idx].tipografia : session.draft.preferencias.fuente || null
       };
@@ -699,6 +796,10 @@ function crearControladoresMongoose({ mongoose, Pedido, Producto, Config, Resena
         } else {
           const calc = calcularRangoProducto(prodMatch, cant);
           const idx = session.draft.items.findIndex(i => String(i.productoId) === String(prodMatch.id));
+          const opcionesMat = extraerMaterialesDisponibles(config, contextoPagina, prodMatch);
+          const matPrevio = idx >= 0 ? session.draft.items[idx].material : null;
+          const matDetectado = detectarMaterialDesdePagina(norm, opcionesMat, prodMatch) || matPrevio || null;
+
           const item = {
             productoId: prodMatch.id,
             nombre: prodMatch.nombre,
@@ -707,6 +808,7 @@ function crearControladoresMongoose({ mongoose, Pedido, Producto, Config, Resena
             total: calc.total,
             esTextoPrecio: calc.esTexto,
             textoPrecio: calc.textoPrecio,
+            material: matDetectado,
             textoGrabado: idx >= 0 ? session.draft.items[idx].textoGrabado : null,
             tipografia: idx >= 0 ? session.draft.items[idx].tipografia : session.draft.preferencias.fuente || null
           };
@@ -735,6 +837,7 @@ function crearControladoresMongoose({ mongoose, Pedido, Producto, Config, Resena
             total: calc.total,
             esTextoPrecio: calc.esTexto,
             textoPrecio: calc.textoPrecio,
+            material: idx >= 0 ? session.draft.items[idx].material : (prod.material || prod.categoria || null),
             textoGrabado: idx >= 0 ? session.draft.items[idx].textoGrabado : null,
             tipografia: idx >= 0 ? session.draft.items[idx].tipografia : session.draft.preferencias.fuente || null
           };
@@ -744,6 +847,71 @@ function crearControladoresMongoose({ mongoose, Pedido, Producto, Config, Resena
           session.draft.contexto.ultimaCantidad = cantSuelta;
         }
       }
+    }
+
+    const fuente = FUENTES_VALIDAS.find(f => norm.includes(normalizar(f)));
+    if (fuente) {
+      session.draft.preferencias.fuente = fuente;
+      session.draft.items.forEach(i => {
+        if (!i.tipografia || /cambia|mejor|fuente/.test(norm)) i.tipografia = fuente;
+      });
+    }
+
+    const ultimoAsistente = [...session.historial].reverse().find(m => m.role === 'assistant')?.text || '';
+    const esperabaGrabado = /texto quieres grabar|nombre quieres grabar/i.test(ultimoAsistente);
+    const grabExplicito = texto.match(/(?:grabar|texto|dice|nombre)\s*[:\-]?\s*["']?([^"'\n]{1,60})["']?/i);
+    const esSinGrabado = /\b(sin grabado|liso|sin texto|omitir|nada)\b/i.test(norm);
+
+    const nombreExtraido = extraerNombre(texto);
+    if (nombreExtraido) session.draft.cliente.nombre = nombreExtraido;
+    const tel = extraerTelefono(texto);
+    if (tel) session.draft.cliente.telefono = tel;
+
+    if (/transferencia|spei|clabe|deposito|tarjeta/.test(norm)) session.draft.metodoPago = 'Tarjeta / Transferencia';
+    if (/efectivo|recoger/.test(norm)) session.draft.metodoPago = 'Efectivo / Al Recoger';
+
+    // Material alimentado desde la página / BD si el usuario lo menciona en un turno libre
+    if (!huboCambioProducto && session.draft.items.length) {
+      const ultimoId = session.draft.contexto?.ultimoProductoId;
+      const ultimoItem = session.draft.items.find(i => String(i.productoId) === String(ultimoId));
+      const prodRef = productos.find(p => String(p.id) === String(ultimoItem?.productoId)) || null;
+      const opcionesMat = extraerMaterialesDisponibles(config, contextoPagina, prodRef);
+      const matMatch = detectarMaterialDesdePagina(norm, opcionesMat, null);
+      if (matMatch && ultimoItem && !esperabaGrabado) {
+        ultimoItem.material = matMatch;
+      }
+    }
+
+    // Modo pregunta libre: responde usando catálogo/config/materiales/FAQ sin secuestrar el pedido
+    const esPregunta = esPreguntaLibre(texto, norm);
+    const esComandoFlujo =
+      confirmar ||
+      Boolean(fuente) ||
+      Boolean(grabExplicito) ||
+      esSinGrabado ||
+      Boolean(nombreExtraido) ||
+      Boolean(tel) ||
+      /(transferencia|spei|clabe|deposito|tarjeta|efectivo|recoger|confirmar|limpiar borrador)/.test(norm);
+
+    if (
+      esPregunta &&
+      !esComandoFlujo &&
+      !['rastreo', 'horarios', 'tiempos', 'pago', 'cotizar', 'comparar', 'combo', 'resenas', 'escalar'].includes(intencion)
+    ) {
+      const respuestaPregunta = construirRespuestaPregunta({
+        texto,
+        norm,
+        productos,
+        config,
+        contextoPagina,
+        knowledgeDocs,
+        lexicon
+      });
+      const huecoActual = siguienteHueco(session.draft);
+      const cola = (session.draft.items.length && huecoActual !== 'LISTO')
+        ? `\n\nCuando quieras seguimos con tu pedido: ${huecoActual}`
+        : '';
+      return responderRapido(`${respuestaPregunta}${cola}`, Math.max(confianza, 0.82));
     }
 
     if (intencion === 'cotizar' && !confirmar) {
@@ -765,25 +933,12 @@ function crearControladoresMongoose({ mongoose, Pedido, Producto, Config, Resena
       }
     }
 
-    const fuente = FUENTES_VALIDAS.find(f => norm.includes(normalizar(f)));
-    if (fuente) {
-      session.draft.preferencias.fuente = fuente;
-      session.draft.items.forEach(i => {
-        if (!i.tipografia || /cambia|mejor|fuente/.test(norm)) i.tipografia = fuente;
-      });
-    }
-
-    const ultimoAsistente = [...session.historial].reverse().find(m => m.role === 'assistant')?.text || '';
-    const esperabaGrabado = /texto quieres grabar|nombre quieres grabar/i.test(ultimoAsistente);
-    const grabExplicito = texto.match(/(?:grabar|texto|dice|nombre)\s*[:\-]?\s*["']?([^"'\n]{1,60})["']?/i);
-    const esSinGrabado = /\b(sin grabado|liso|sin texto|omitir|nada)\b/i.test(norm);
-
     if (
       !huboCambioProducto &&
       intencion !== 'tiempos' &&
       intencion !== 'horarios' &&
       intencion !== 'pago' &&
-      (grabExplicito || esSinGrabado || (esperabaGrabado && texto && !extraerTelefono(texto) && !extraerNombre(texto)))
+      (grabExplicito || esSinGrabado || (esperabaGrabado && texto && !tel && !nombreExtraido))
     ) {
       const ultimoId = session.draft.contexto?.ultimoProductoId;
       const ultimoItem = session.draft.items.find(i => String(i.productoId) === String(ultimoId));
@@ -797,14 +952,6 @@ function crearControladoresMongoose({ mongoose, Pedido, Producto, Config, Resena
         if (!target.tipografia) target.tipografia = session.draft.preferencias.fuente || 'Moderna';
       }
     }
-
-    const nombreExtraido = extraerNombre(texto);
-    if (nombreExtraido) session.draft.cliente.nombre = nombreExtraido;
-    const tel = extraerTelefono(texto);
-    if (tel) session.draft.cliente.telefono = tel;
-
-    if (/transferencia|spei|clabe|deposito|tarjeta/.test(norm)) session.draft.metodoPago = 'Tarjeta / Transferencia';
-    if (/efectivo|recoger/.test(norm)) session.draft.metodoPago = 'Efectivo / Al Recoger';
 
     const motivosViabilidad = evaluarViabilidadDiseno(session.draft, productos, norm);
     if (intencion === 'escalar' || motivosViabilidad.includes('urgencia')) {
@@ -830,6 +977,7 @@ function crearControladoresMongoose({ mongoose, Pedido, Producto, Config, Resena
         const prodFresca = await Producto.findOne({ id: item.productoId }).lean();
         const calc = prodFresca ? calcularRangoProducto(prodFresca, item.cantidad) : item;
         totalGeneral += Number(calc.total || 0);
+        const materialFinal = item.material || prodFresca?.material || prodFresca?.categoria || 'Estándar';
         productosPedido.push({
           id: item.productoId,
           nombre: item.nombre,
@@ -838,7 +986,8 @@ function crearControladoresMongoose({ mongoose, Pedido, Producto, Config, Resena
           total: calc.total,
           esTextoPrecio: calc.esTexto,
           textoPrecio: calc.textoPrecio,
-          personalizacion: `Texto: "${item.textoGrabado}" (${item.tipografia}). [Motor IA Kromantra]`
+          material: materialFinal,
+          personalizacion: `Material: ${materialFinal} · Texto: "${item.textoGrabado}" (${item.tipografia}). [Motor IA Kromantra]`
         });
 
         if (prodFresca && typeof prodFresca.stock === 'number' && prodFresca.stock >= item.cantidad) {
@@ -883,7 +1032,7 @@ function crearControladoresMongoose({ mongoose, Pedido, Producto, Config, Resena
     } else if (hueco === 'LISTO') {
       const total = session.draft.items.reduce((s, i) => s + Number(i.total || 0), 0);
       const resumen = session.draft.items
-        .map(i => `${i.cantidad}x ${i.nombre} ("${i.textoGrabado}", ${i.tipografia})`)
+        .map(i => `${i.cantidad}x ${i.nombre}${i.material ? ` [${i.material}]` : ''} ("${i.textoGrabado}", ${i.tipografia})`)
         .join(' + ');
       const promoTxt = promoActiva?.mensaje ? `\n\nPromo: ${promoActiva.mensaje}` : '';
       const encabezado = avisos.length ? `${avisos.join(' ')}\n\n` : '';
