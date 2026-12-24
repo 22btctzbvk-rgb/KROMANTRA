@@ -292,14 +292,14 @@ function evaluarIntencion(texto, knowledgeDocs, lexicon) {
   if (/(resena|opiniones|calificacion|confiable|recomiendan)/.test(norm)) {
     return { intencion: 'resenas', confianza: 0.88, faq: null };
   }
-  if (/(transferencia|spei|clabe|deposito|tarjeta|metodo de pago|banco)/.test(norm)) {
-    return { intencion: 'pago', confianza: 0.92, faq: null };
+  if (/(transferencia|spei|clabe|deposito|tarjeta|metodo de pago|metodos de pago|banco)/.test(norm)) {
+    return { intencion: 'pago', confianza: 0.94, faq: null };
   }
   if (/(horario|abren|cierran|atienden|ubicacion|donde estan)/.test(norm)) {
-    return { intencion: 'horarios', confianza: 0.9, faq: null };
+    return { intencion: 'horarios', confianza: 0.94, faq: null };
   }
-  if (/(tardan|tiempo|elaboracion|entrega|envio|demora)/.test(norm)) {
-    return { intencion: 'tiempos', confianza: 0.9, faq: null };
+  if (/(tardan|tiempo|tiempos|elaboracion|entrega|envio|demora)/.test(norm)) {
+    return { intencion: 'tiempos', confianza: 0.94, faq: null };
   }
   if (/(mayoreo|precio|cuanto cuesta|cotiz|descuento|stock|disponible)/.test(norm) || (lexicon.cotizarTokens || []).some(t => tokens.includes(t))) {
     return { intencion: 'cotizar', confianza: 0.9, faq: null };
@@ -395,9 +395,9 @@ function resolverUI({ intencion, draft, escalado, productos, promoActiva, hueco 
   if (intencion === 'rastreo') {
     chips = ['Consultar otro folio', 'Hablar con soporte'];
   } else if (hueco === 'LISTO') {
-    chips = ['Confirmar pedido', 'Ver precios mayoreo'];
+    chips = ['Confirmar pedido', 'Limpiar borrador'];
   } else if (items.some(i => !i.textoGrabado)) {
-    chips = ['Sin grabado', 'Ver precios mayoreo', 'Tiempos de entrega'];
+    chips = ['Sin grabado', 'Ver precios mayoreo', 'Tiempos de entrega', 'Limpiar borrador'];
   } else if (intencion === 'cotizar' || intencion === 'combo') {
     chips = ['Cotizar 50 pzas', 'Cotizar 100 pzas', 'Tiempos de entrega'];
   } else {
@@ -688,7 +688,7 @@ function crearControladoresMongoose({ mongoose, Pedido, Producto, Config, Resena
       session.draft.contexto.ultimaCantidad = cantidad;
     }
 
-    if (!lineas.length) {
+    if (!lineas.length && intencion !== 'tiempos' && intencion !== 'horarios' && intencion !== 'pago') {
       const prodMatch = buscarProductoPorTexto(texto, productos, lexicon);
       const cantSuelta = extraerCantidadSuelta(norm);
       if (prodMatch) {
@@ -758,9 +758,9 @@ function crearControladoresMongoose({ mongoose, Pedido, Producto, Config, Resena
           .map(r => `${r.min}${r.max >= 9999 ? '+' : `-${r.max}`} pzas: ${typeof r.precio === 'number' ? `$${r.precio}` : r.precio}`)
           .join(' · ');
         const huecoPendiente = siguienteHueco(session.draft);
-        const siguienteTxt = huecoPendiente !== 'LISTO' ? ` Para continuar: ${huecoPendiente}` : ' Ya puedes confirmar tu pedido.';
+        const siguienteTxt = huecoPendiente !== 'LISTO' ? `\n\n${huecoPendiente}` : '\n\nYa puedes confirmar tu pedido.';
         return responderRapido(
-          `Mayoreo ${prodRef.nombre} (${cantCot} pzas → ${calc.esTexto ? calc.textoPrecio : `$${calc.total.toFixed(2)}`}): ${tramosTxt}.${siguienteTxt}`
+          `Mayoreo ${prodRef.nombre} (${cantCot} pzas → ${calc.esTexto ? calc.textoPrecio : `$${calc.total.toFixed(2)}`}):\n${tramosTxt}.${siguienteTxt}`
         );
       }
     }
@@ -778,7 +778,13 @@ function crearControladoresMongoose({ mongoose, Pedido, Producto, Config, Resena
     const grabExplicito = texto.match(/(?:grabar|texto|dice|nombre)\s*[:\-]?\s*["']?([^"'\n]{1,60})["']?/i);
     const esSinGrabado = /\b(sin grabado|liso|sin texto|omitir|nada)\b/i.test(norm);
 
-    if (!huboCambioProducto && (grabExplicito || esSinGrabado || (esperabaGrabado && texto && !extraerTelefono(texto) && !extraerNombre(texto)))) {
+    if (
+      !huboCambioProducto &&
+      intencion !== 'tiempos' &&
+      intencion !== 'horarios' &&
+      intencion !== 'pago' &&
+      (grabExplicito || esSinGrabado || (esperabaGrabado && texto && !extraerTelefono(texto) && !extraerNombre(texto)))
+    ) {
       const ultimoId = session.draft.contexto?.ultimoProductoId;
       const ultimoItem = session.draft.items.find(i => String(i.productoId) === String(ultimoId));
       const target = (ultimoItem && !ultimoItem.textoGrabado)
@@ -856,28 +862,36 @@ function crearControladoresMongoose({ mongoose, Pedido, Producto, Config, Resena
       respuesta = `Listo, registré tu pedido con folio #${folioCreado} por $${totalGeneral.toFixed(2)}.`;
     } else if (intencion === 'escalar') {
       respuesta = `Pasé tu caso a "Requiere atención" en el panel de administración con el borrador guardado${config?.whatsapp ? ` (WhatsApp: ${config.whatsapp})` : ''}.`;
-    } else if (intencion === 'horarios' && config?.horarios) {
-      respuesta = `Nuestros horarios de atención son: ${config.horarios}.`;
+    } else if (intencion === 'horarios') {
+      respuesta = config?.horarios
+        ? `Nuestros horarios de atención son: ${config.horarios}.`
+        : 'Consulta horarios vigentes en el encabezado de la tienda o por WhatsApp.';
       confianzaFinal = 0.92;
-    } else if (intencion === 'tiempos' && config?.tiempoElaboracion) {
-      respuesta = `Tiempo de elaboración estimado: ${config.tiempoElaboracion}.`;
+    } else if (intencion === 'tiempos') {
+      respuesta = config?.tiempoElaboracion
+        ? `Tiempo de elaboración estimado: ${config.tiempoElaboracion}.`
+        : 'El tiempo de elaboración depende del volumen y del tipo de grabado/sublimación; te confirmamos la fecha exacta al registrar tu folio.';
       confianzaFinal = 0.92;
-    } else if (intencion === 'pago' && config?.banco) {
-      respuesta = `Aceptamos ${config.banco}${config.titular ? ` (${config.titular})` : ''} y Efectivo / Al Recoger.`;
+    } else if (intencion === 'pago') {
+      respuesta = config?.banco
+        ? `Aceptamos ${config.banco}${config.titular ? ` (${config.titular})` : ''} y Efectivo / Al Recoger.`
+        : 'Aceptamos Efectivo / Al Recoger y Tarjeta / Transferencia.';
       confianzaFinal = 0.92;
     } else if (faq && !session.draft.items.length) {
-      respuesta = `${faq.respuesta} Si quieres armar tu orden, dime qué producto y cuántas piezas buscas.`;
+      respuesta = `${faq.respuesta}\n\nSi quieres armar tu orden, dime qué producto y cuántas piezas buscas.`;
       confianzaFinal = Math.max(confianza, 0.85);
     } else if (hueco === 'LISTO') {
       const total = session.draft.items.reduce((s, i) => s + Number(i.total || 0), 0);
       const resumen = session.draft.items
         .map(i => `${i.cantidad}x ${i.nombre} ("${i.textoGrabado}", ${i.tipografia})`)
         .join(' + ');
-      const promoTxt = promoActiva?.mensaje ? ` [Promo: ${promoActiva.mensaje}]` : '';
-      respuesta = `${avisos.join(' ')} Resumen: ${resumen}. Total: $${total.toFixed(2)} (${session.draft.metodoPago}).${promoTxt} Confirma para generar folio.`.trim();
+      const promoTxt = promoActiva?.mensaje ? `\n\nPromo: ${promoActiva.mensaje}` : '';
+      const encabezado = avisos.length ? `${avisos.join(' ')}\n\n` : '';
+      respuesta = `${encabezado}Resumen: ${resumen}.\nTotal: $${total.toFixed(2)} (${session.draft.metodoPago}).${promoTxt}\n\nConfirma para generar tu folio.`.trim();
       confianzaFinal = 0.94;
     } else {
-      respuesta = `${avisos.join(' ')} ${hueco}`.trim();
+      const encabezado = avisos.length ? `${avisos.join(' ')}\n\n` : '';
+      respuesta = `${encabezado}${hueco}`.trim();
       if (session.draft.items.length) confianzaFinal = Math.max(confianza, 0.8);
     }
 
