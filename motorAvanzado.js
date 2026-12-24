@@ -17,11 +17,19 @@ const DENSIDADES_PERMITIDAS = new Set(['normal', 'compacta', 'enfoque']);
 
 const SINONIMOS_BASE = {
   taza: ['tazas', 'tarro', 'mug', 'sublimacion'],
-  termo: ['termos', 'cilindro', 'vaso', 'cantimplora'],
+  termo: ['termos', 'cilindro', 'cantimplora'],
+  vaso: ['vasos', 'cubero', 'cuberos'],
+  tequilero: ['tequileros', 'caballito', 'shot'],
   mayoreo: ['volumen', 'lote', 'evento', 'corporativo', 'cantidad'],
   rastreo: ['estatus', 'estado', 'seguimiento', 'folio', 'envio'],
   recompra: ['repetir', 'otra vez', 'igual', 'mismo pedido']
 };
+
+const STOPWORDS_ALIAS = new Set([
+  'termo', 'termos', 'vaso', 'vasos', 'taza', 'tazas', 'tequilero', 'tequileros',
+  'pieza', 'piezas', 'pza', 'pzas', 'unidad', 'unidades', 'grabar', 'texto', 'nombre',
+  'mayoreo', 'precio', 'precios', 'cotizar', 'pedido', 'quiero', 'para', 'con', 'sin'
+]);
 
 function normalizar(texto = '') {
   return String(texto)
@@ -32,6 +40,12 @@ function normalizar(texto = '') {
     .replace(/[^a-z0-9\s-]/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
+}
+
+function singularizarToken(tok = '') {
+  if (tok.endsWith('es') && tok.length > 4) return tok.slice(0, -2);
+  if (tok.endsWith('s') && tok.length > 3) return tok.slice(0, -1);
+  return tok;
 }
 
 function trigramas(str = '') {
@@ -53,14 +67,21 @@ function similitudTrigramas(a = '', b = '') {
 function expandirTokens(tokens = [], lexiconAliases = {}) {
   const set = new Set(tokens);
   for (const t of tokens) {
+    const sing = singularizarToken(t);
+    set.add(sing);
     for (const [clave, lista] of Object.entries(SINONIMOS_BASE)) {
-      if (t === clave || lista.includes(t)) {
+      if (t === clave || sing === clave || lista.includes(t) || lista.includes(sing)) {
         set.add(clave);
         lista.forEach(s => set.add(s));
       }
     }
     for (const [prodId, aliases] of Object.entries(lexiconAliases || {})) {
-      if ((aliases || []).some(a => normalizar(a) === t)) set.add(String(prodId));
+      if ((aliases || []).some(a => {
+        const na = normalizar(a);
+        return na === t || singularizarToken(na) === sing;
+      })) {
+        set.add(String(prodId));
+      }
     }
   }
   return [...set];
@@ -155,40 +176,77 @@ function extraerPresupuesto(norm = '') {
   return m ? Number(m[1]) : null;
 }
 
+function puntuarProducto(fragmento, producto, lexicon) {
+  const norm = normalizar(fragmento);
+  if (!norm) return 0;
+
+  const rawTokens = norm.split(' ').filter(t => t.length > 1);
+  const expandedTokens = expandirTokens(rawTokens, {});
+
+  const nombreNorm = normalizar(producto.nombre || '');
+  const idNorm = normalizar(producto.id || '');
+  const catNorm = normalizar(producto.categoria || '');
+
+  const nombreTokens = nombreNorm.split(' ').filter(t => t.length > 1).map(singularizarToken);
+  const catTokens = catNorm.split(' ').filter(t => t.length > 1).map(singularizarToken);
+
+  let scoreCatalogo = 0;
+
+  if (nombreNorm && (norm === nombreNorm || norm.includes(nombreNorm) || nombreNorm.includes(norm))) {
+    scoreCatalogo = Math.max(scoreCatalogo, 1.25);
+  }
+  if (idNorm && (norm === idNorm || norm.includes(idNorm))) {
+    scoreCatalogo = Math.max(scoreCatalogo, 1.2);
+  }
+
+  for (const tok of expandedTokens) {
+    const sTok = singularizarToken(tok);
+    if (nombreTokens.includes(sTok)) scoreCatalogo = Math.max(scoreCatalogo, 1.05);
+    else if (nombreNorm.includes(sTok) && sTok.length >= 4) scoreCatalogo = Math.max(scoreCatalogo, 0.92);
+    else if (catTokens.includes(sTok)) scoreCatalogo = Math.max(scoreCatalogo, 0.55);
+  }
+
+  if (nombreNorm) {
+    const triNombre = similitudTrigramas(norm, nombreNorm);
+    if (triNombre >= 0.65) scoreCatalogo = Math.max(scoreCatalogo, triNombre * 0.95);
+  }
+
+  // Solo consultar aliases aprendidos si el catálogo directo no dio match fuerte
+  if (scoreCatalogo >= 0.85) return scoreCatalogo;
+
+  const aliases = (lexicon?.aliases?.[String(producto.id)] || [])
+    .map(a => normalizar(a))
+    .filter(a => a && !STOPWORDS_ALIAS.has(singularizarToken(a)));
+
+  let scoreAlias = 0;
+  for (const alias of aliases) {
+    if (norm.includes(alias)) scoreAlias = Math.max(scoreAlias, 0.72);
+    const tri = similitudTrigramas(norm, alias);
+    if (tri >= 0.78) scoreAlias = Math.max(scoreAlias, tri * 0.75);
+  }
+
+  return Math.max(scoreCatalogo, scoreAlias);
+}
+
 function buscarProductoPorTexto(texto, productos, lexicon) {
-  const norm = normalizar(texto);
-  const tokens = tokenizar(texto, lexicon.aliases);
   let mejor = null;
   let mejorScore = 0;
 
   for (const p of productos) {
-    const aliases = [p.id, p.nombre, p.categoria, ...(lexicon.aliases?.[String(p.id)] || [])]
-      .filter(Boolean)
-      .map(a => normalizar(a));
-
-    let score = 0;
-    for (const a of aliases) {
-      if (!a) continue;
-      if (norm.includes(a)) score = Math.max(score, 1);
-      const aTokens = a.split(' ').filter(t => t.length > 1);
-      const hits = aTokens.filter(t => tokens.includes(t)).length;
-      if (aTokens.length) score = Math.max(score, hits / aTokens.length);
-      score = Math.max(score, similitudTrigramas(norm, a) * 0.9);
-    }
-
+    const score = puntuarProducto(texto, p, lexicon);
     if (score > mejorScore) {
       mejorScore = score;
       mejor = p;
     }
   }
 
-  return mejorScore >= 0.42 ? mejor : null;
+  return mejorScore >= 0.55 ? mejor : null;
 }
 
 function extraerLineasMultiItem(texto, productos, lexicon) {
   const norm = normalizar(texto);
   const lineas = [];
-  const regex = /(\d{1,4})\s*(?:piezas?|pzas?|unidades?|de)?\s*([a-z0-9\s-]{2,30})/g;
+  const regex = /(\d{1,4})\s*(?:piezas?|pzas?|unidades?|de)?\s*([a-z0-9\s-]{2,35})/g;
   let m;
 
   while ((m = regex.exec(norm)) !== null) {
@@ -196,15 +254,19 @@ function extraerLineasMultiItem(texto, productos, lexicon) {
     const frag = m[2].trim();
     if (!Number.isFinite(cantidad) || cantidad <= 0) continue;
 
-    const prod = productos.find(p => {
-      const aliases = [p.id, p.nombre, ...(lexicon.aliases?.[String(p.id)] || [])];
-      return aliases.some(a => {
-        const an = normalizar(a);
-        return an && (frag.includes(an) || an.includes(frag) || similitudTrigramas(frag, an) >= 0.65);
-      });
-    });
+    let mejorProd = null;
+    let mejorScore = 0;
+    for (const p of productos) {
+      const score = puntuarProducto(frag, p, lexicon);
+      if (score > mejorScore) {
+        mejorScore = score;
+        mejorProd = p;
+      }
+    }
 
-    if (prod) lineas.push({ producto: prod, cantidad });
+    if (mejorProd && mejorScore >= 0.55) {
+      lineas.push({ producto: mejorProd, cantidad });
+    }
   }
   return lineas;
 }
@@ -594,16 +656,17 @@ function crearControladoresMongoose({ mongoose, Pedido, Producto, Config, Resena
     if (!lineas.length) {
       const prodMatch = buscarProductoPorTexto(texto, productos, lexicon);
       const cantSuelta = extraerCantidadSuelta(norm);
-      const targetId = prodMatch?.id || session.draft.contexto.ultimoProductoId;
-      if (targetId && (cantSuelta || (intencion === 'cotizar' && prodMatch))) {
-        const prod = productos.find(p => String(p.id) === String(targetId));
-        if (prod) {
-          const cant = cantSuelta || session.draft.contexto.ultimaCantidad || 1;
-          const calc = calcularRangoProducto(prod, cant);
-          const idx = session.draft.items.findIndex(i => String(i.productoId) === String(prod.id));
+      if (prodMatch) {
+        const cant = cantSuelta || session.draft.contexto.ultimaCantidad || 1;
+        const stockDisp = Number(prodMatch.stock ?? 0);
+        if (stockDisp > 0 && cant > stockDisp) {
+          avisos.push(`Solo hay ${stockDisp} piezas disponibles de ${prodMatch.nombre}; ajusta la cantidad.`);
+        } else {
+          const calc = calcularRangoProducto(prodMatch, cant);
+          const idx = session.draft.items.findIndex(i => String(i.productoId) === String(prodMatch.id));
           const item = {
-            productoId: prod.id,
-            nombre: prod.nombre,
+            productoId: prodMatch.id,
+            nombre: prodMatch.nombre,
             cantidad: cant,
             precioUnitario: calc.precioUnitario,
             total: calc.total,
@@ -615,13 +678,33 @@ function crearControladoresMongoose({ mongoose, Pedido, Producto, Config, Resena
           if (idx >= 0) session.draft.items[idx] = item;
           else session.draft.items.push(item);
           huboCambioProducto = true;
-          session.draft.contexto.ultimoProductoId = prod.id;
+          session.draft.contexto.ultimoProductoId = prodMatch.id;
           session.draft.contexto.ultimaCantidad = cant;
+        }
+      } else if (cantSuelta && session.draft.contexto.ultimoProductoId) {
+        const prod = productos.find(p => String(p.id) === String(session.draft.contexto.ultimoProductoId));
+        if (prod) {
+          const calc = calcularRangoProducto(prod, cantSuelta);
+          const idx = session.draft.items.findIndex(i => String(i.productoId) === String(prod.id));
+          const item = {
+            productoId: prod.id,
+            nombre: prod.nombre,
+            cantidad: cantSuelta,
+            precioUnitario: calc.precioUnitario,
+            total: calc.total,
+            esTextoPrecio: calc.esTexto,
+            textoPrecio: calc.textoPrecio,
+            textoGrabado: idx >= 0 ? session.draft.items[idx].textoGrabado : null,
+            tipografia: idx >= 0 ? session.draft.items[idx].tipografia : session.draft.preferencias.fuente || null
+          };
+          if (idx >= 0) session.draft.items[idx] = item;
+          else session.draft.items.push(item);
+          huboCambioProducto = true;
+          session.draft.contexto.ultimaCantidad = cantSuelta;
         }
       }
     }
 
-    // Responder cotización de mayoreo sin quedar atrapado en el prompt de grabado
     if (intencion === 'cotizar' && !confirmar) {
       const prodRef =
         buscarProductoPorTexto(texto, productos, lexicon) ||
@@ -649,7 +732,6 @@ function crearControladoresMongoose({ mongoose, Pedido, Producto, Config, Resena
       });
     }
 
-    // Captura de grabado (explícito, "sin grabado", o respuesta directa cuando el turno anterior pidió grabado)
     const ultimoAsistente = [...session.historial].reverse().find(m => m.role === 'assistant')?.text || '';
     const esperabaGrabado = /texto quieres grabar|nombre quieres grabar/i.test(ultimoAsistente);
     const grabExplicito = texto.match(/(?:grabar|texto|dice|nombre)\s*[:\-]?\s*["']?([^"'\n]{1,60})["']?/i);
@@ -792,7 +874,11 @@ function crearControladoresMongoose({ mongoose, Pedido, Producto, Config, Resena
       ids.push(fb._id);
       if (fb.productoId && fb.textoCliente) {
         const key = String(fb.productoId);
-        const set = new Set([...(aliases[key] || []), ...(fb.tokens || []).filter(t => t.length > 3).slice(0, 4)]);
+        const filtrados = (fb.tokens || [])
+          .map(t => singularizarToken(normalizar(t)))
+          .filter(t => t.length > 3 && !STOPWORDS_ALIAS.has(t))
+          .slice(0, 4);
+        const set = new Set([...(aliases[key] || []), ...filtrados]);
         aliases[key] = [...set];
       }
       if (fb.respuestaAprobada && fb.textoCliente) {
