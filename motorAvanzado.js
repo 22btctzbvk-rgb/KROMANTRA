@@ -4,18 +4,71 @@ const crypto = require('crypto');
 const FUENTES_VALIDAS = ['Moderna', 'Elegante', 'Vintage', 'Cursiva'];
 const MAX_MENSAJE_CHARS = 1200;
 
+const TEMAS_PERMITIDOS = new Set([
+  'default',
+  'laser',
+  'sublimado',
+  'mayoreo',
+  'temporada',
+  'contraste'
+]);
+
+const DENSIDADES_PERMITIDAS = new Set(['normal', 'compacta', 'enfoque']);
+
+const SINONIMOS_BASE = {
+  taza: ['tazas', 'tarro', 'mug', 'sublimacion'],
+  termo: ['termos', 'cilindro', 'vaso', 'cantimplora'],
+  mayoreo: ['volumen', 'lote', 'evento', 'corporativo', 'cantidad'],
+  rastreo: ['estatus', 'estado', 'seguimiento', 'folio', 'envio'],
+  recompra: ['repetir', 'otra vez', 'igual', 'mismo pedido']
+};
+
 function normalizar(texto = '') {
   return String(texto)
     .toLowerCase()
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
+    .replace(/(.)\1{2,}/g, '$1$1')
     .replace(/[^a-z0-9\s-]/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
 }
 
-function tokenizar(texto = '') {
-  return normalizar(texto).split(' ').filter(t => t.length > 1);
+function trigramas(str = '') {
+  const s = `  ${normalizar(str)}  `;
+  const set = new Set();
+  for (let i = 0; i < s.length - 2; i++) set.add(s.slice(i, i + 3));
+  return set;
+}
+
+function similitudTrigramas(a = '', b = '') {
+  const ta = trigramas(a);
+  const tb = trigramas(b);
+  if (!ta.size || !tb.size) return 0;
+  let inter = 0;
+  for (const t of ta) if (tb.has(t)) inter++;
+  return (2 * inter) / (ta.size + tb.size);
+}
+
+function expandirTokens(tokens = [], lexiconAliases = {}) {
+  const set = new Set(tokens);
+  for (const t of tokens) {
+    for (const [clave, lista] of Object.entries(SINONIMOS_BASE)) {
+      if (t === clave || lista.includes(t)) {
+        set.add(clave);
+        lista.forEach(s => set.add(s));
+      }
+    }
+    for (const [prodId, aliases] of Object.entries(lexiconAliases || {})) {
+      if ((aliases || []).some(a => normalizar(a) === t)) set.add(String(prodId));
+    }
+  }
+  return [...set];
+}
+
+function tokenizar(texto = '', lexiconAliases = {}) {
+  const base = normalizar(texto).split(' ').filter(t => t.length > 1);
+  return expandirTokens(base, lexiconAliases);
 }
 
 function scoreBM25(queryTokens, docTokens, avgLen, k1 = 1.4, b = 0.75) {
@@ -34,24 +87,41 @@ function scoreBM25(queryTokens, docTokens, avgLen, k1 = 1.4, b = 0.75) {
 function calcularRangoProducto(producto, cantidad) {
   const rangos = Array.isArray(producto.rangos) ? [...producto.rangos] : [];
   if (!rangos.length) {
-    return { precioUnitario: 0, total: 0, esTexto: false, textoPrecio: '' };
+    return {
+      precioUnitario: 0,
+      precioBase: 0,
+      ahorroUnitario: 0,
+      total: 0,
+      esTexto: false,
+      textoPrecio: '',
+      siguienteTramo: null
+    };
   }
-  rangos.sort((a, b) => (a.min || 0) - (b.min || 0));
-  let elegido = rangos[0];
-  for (const r of rangos) {
+  const ordenados = [...rangos].sort((a, b) => (a.min || 0) - (b.min || 0));
+  const baseEsTexto = typeof ordenados[0].precio === 'string' && Number.isNaN(Number(ordenados[0].precio));
+  const precioBase = baseEsTexto ? 0 : Number(ordenados[0].precio || 0);
+
+  let elegido = ordenados[0];
+  for (const r of ordenados) {
     if (cantidad >= (r.min || 1) && cantidad <= (r.max ?? 999999)) {
       elegido = r;
       break;
     }
     if (cantidad > (r.max ?? 999999)) elegido = r;
   }
+  const siguienteTramo = ordenados.find(r => (r.min || 0) > cantidad) || null;
   const esTexto = typeof elegido.precio === 'string' && Number.isNaN(Number(elegido.precio));
   const precioNum = esTexto ? 0 : Number(elegido.precio || 0);
+  const ahorroUnitario = !esTexto && precioBase > precioNum ? precioBase - precioNum : 0;
+
   return {
     precioUnitario: precioNum,
+    precioBase,
+    ahorroUnitario,
     total: cantidad * precioNum,
     esTexto,
-    textoPrecio: String(elegido.precio ?? '')
+    textoPrecio: String(elegido.precio ?? ''),
+    siguienteTramo
   };
 }
 
@@ -71,6 +141,48 @@ function extraerNombre(texto = '') {
   return m[1].trim().replace(/\s+/g, ' ').slice(0, 50);
 }
 
+function extraerCantidadSuelta(norm = '') {
+  const m = norm.match(/\b(\d{1,4})\s*(?:piezas?|pzas?|unidades?|u|und|c\/u)?\b/);
+  if (!m) return null;
+  const n = Number(m[1]);
+  return Number.isFinite(n) && n > 0 ? n : null;
+}
+
+function extraerPresupuesto(norm = '') {
+  const m = norm.match(/(?:presupuesto|tengo|maximo|tope|hasta)\s*(?:de)?\s*\$?\s*(\d{2,6})/);
+  return m ? Number(m[1]) : null;
+}
+
+function buscarProductoPorTexto(texto, productos, lexicon) {
+  const norm = normalizar(texto);
+  const tokens = tokenizar(texto, lexicon.aliases);
+  let mejor = null;
+  let mejorScore = 0;
+
+  for (const p of productos) {
+    const aliases = [p.id, p.nombre, p.categoria, ...(lexicon.aliases?.[String(p.id)] || [])]
+      .filter(Boolean)
+      .map(a => normalizar(a));
+
+    let score = 0;
+    for (const a of aliases) {
+      if (!a) continue;
+      if (norm.includes(a)) score = Math.max(score, 1);
+      const aTokens = a.split(' ').filter(t => t.length > 1);
+      const hits = aTokens.filter(t => tokens.includes(t)).length;
+      if (aTokens.length) score = Math.max(score, hits / aTokens.length);
+      score = Math.max(score, similitudTrigramas(norm, a) * 0.9);
+    }
+
+    if (score > mejorScore) {
+      mejorScore = score;
+      mejor = p;
+    }
+  }
+
+  return mejorScore >= 0.42 ? mejor : null;
+}
+
 function extraerLineasMultiItem(texto, productos, lexicon) {
   const norm = normalizar(texto);
   const lineas = [];
@@ -86,7 +198,7 @@ function extraerLineasMultiItem(texto, productos, lexicon) {
       const aliases = [p.id, p.nombre, ...(lexicon.aliases?.[String(p.id)] || [])];
       return aliases.some(a => {
         const an = normalizar(a);
-        return an && (frag.includes(an) || an.includes(frag));
+        return an && (frag.includes(an) || an.includes(frag) || similitudTrigramas(frag, an) >= 0.65);
       });
     });
 
@@ -97,33 +209,102 @@ function extraerLineasMultiItem(texto, productos, lexicon) {
 
 function evaluarIntencion(texto, knowledgeDocs, lexicon) {
   const norm = normalizar(texto);
-  const tokens = tokenizar(texto);
+  const tokens = tokenizar(texto, lexicon.aliases);
 
-  if (/(rastrear|estatus|estado|va mi pedido|folio)/.test(norm)) {
+  if (/(rastrear|estatus|estado|va mi pedido|folio|seguimiento)/.test(norm)) {
     return { intencion: 'rastreo', confianza: 0.98, faq: null };
   }
   if (/(reclamo|queja|mal hecho|devolucion|cobro doble|furioso|encargada|humano)/.test(norm)) {
     return { intencion: 'escalar', confianza: 0.95, faq: null };
   }
-  if (/(transferencia|spei|clabe|deposito|efectivo|tarjeta|metodo de pago)/.test(norm)) {
-    return { intencion: 'pago', confianza: 0.9, faq: null };
+  if (/(comparar|vs|diferencia entre|cual conviene)/.test(norm)) {
+    return { intencion: 'comparar', confianza: 0.9, faq: null };
+  }
+  if (/(combo|paquete|kit|presupuesto|tengo\s+\$?\d+)/.test(norm)) {
+    return { intencion: 'combo', confianza: 0.89, faq: null };
+  }
+  if (/(repetir|recompra|mismo pedido|otra vez)/.test(norm)) {
+    return { intencion: 'recompra', confianza: 0.9, faq: null };
+  }
+  if (/(resena|opiniones|calificacion|confiable|recomiendan)/.test(norm)) {
+    return { intencion: 'resenas', confianza: 0.88, faq: null };
+  }
+  if (/(transferencia|spei|clabe|deposito|efectivo|tarjeta|metodo de pago|banco)/.test(norm)) {
+    return { intencion: 'pago', confianza: 0.92, faq: null };
+  }
+  if (/(horario|abren|cierran|atienden|ubicacion|donde estan)/.test(norm)) {
+    return { intencion: 'horarios', confianza: 0.9, faq: null };
+  }
+  if (/(tardan|tiempo|elaboracion|entrega|envio|demora)/.test(norm)) {
+    return { intencion: 'tiempos', confianza: 0.9, faq: null };
   }
 
   const avgLen = knowledgeDocs.reduce((acc, d) => acc + (d.tokens?.length || 4), 0) / Math.max(knowledgeDocs.length, 1);
-  let mejor = { intencion: 'pedido', confianza: 0.55, faq: null };
+  let mejor = { intencion: 'pedido', confianza: 0.65, faq: null };
 
   for (const doc of knowledgeDocs) {
     const s = scoreBM25(tokens, doc.tokens || tokenizar(doc.pregunta || ''), avgLen);
-    if (s > 1.8 && s > mejor.confianza) {
-      mejor = { intencion: doc.intencion || 'faq', confianza: Math.min(0.95, 0.5 + s * 0.1), faq: doc };
+    const tri = similitudTrigramas(norm, doc.pregunta || '');
+    const combinado = Math.max(s * 0.25, tri);
+    if (s > 1.3 && combinado > mejor.confianza) {
+      mejor = { intencion: doc.intencion || 'faq', confianza: Math.min(0.95, 0.55 + combinado * 0.35), faq: doc };
     }
   }
 
-  if (/(mayoreo|precio|cuanto cuesta|cotiz|descuento)/.test(norm) || (lexicon.cotizarTokens || []).some(t => tokens.includes(t))) {
-    return { intencion: 'cotizar', confianza: 0.88, faq: null };
+  if (/(mayoreo|precio|cuanto cuesta|cotiz|descuento|stock|disponible)/.test(norm) || (lexicon.cotizarTokens || []).some(t => tokens.includes(t))) {
+    return { intencion: 'cotizar', confianza: 0.9, faq: null };
   }
 
   return mejor;
+}
+
+function evaluarViabilidadDiseno(draft, productos, textoNorm) {
+  const motivos = [];
+  if (/(urgente|hoy mismo|para manana|express)/.test(textoNorm)) motivos.push('urgencia');
+  for (const item of draft.items || []) {
+    if (item.textoGrabado && item.textoGrabado.length > 26) motivos.push('texto_largo');
+    const prod = productos.find(p => String(p.id) === String(item.productoId));
+    if (prod && typeof prod.stock === 'number' && prod.stock > 0 && item.cantidad > prod.stock) {
+      motivos.push('stock_insuficiente');
+    }
+  }
+  return motivos;
+}
+
+function siguientePasoEstado(estado = '') {
+  const e = normalizar(estado);
+  if (e.includes('entreg')) return 'Pedido completado; si requieres factura o recompra, indícalo aquí.';
+  if (e.includes('proceso')) return 'En taller: validación de grabado/sublimación y control de calidad.';
+  return 'Pendiente: confirma comprobante o diseño para iniciar producción.';
+}
+
+function resolverUI({ intencion, draft, escalado, productos, promoActiva }) {
+  const items = draft?.items || [];
+  const totalPiezas = items.reduce((s, i) => s + Number(i.cantidad || 0), 0);
+  const ultimoId = draft?.contexto?.ultimoProductoId;
+  const prodActivo = productos.find(p => String(p.id) === String(ultimoId)) || null;
+  const catNorm = normalizar(prodActivo?.categoria || '');
+
+  let tema = 'default';
+  if (escalado || intencion === 'rastreo') tema = 'contraste';
+  else if (promoActiva) tema = 'temporada';
+  else if (totalPiezas >= 50 || intencion === 'cotizar' || intencion === 'combo') tema = 'mayoreo';
+  else if (catNorm.includes('laser') || catNorm.includes('grabado')) tema = 'laser';
+  else if (catNorm.includes('sublim')) tema = 'sublimado';
+
+  if (!TEMAS_PERMITIDOS.has(tema)) tema = 'default';
+  const densidadRaw = escalado || intencion === 'rastreo' ? 'enfoque' : 'normal';
+  const densidad = DENSIDADES_PERMITIDAS.has(densidadRaw) ? densidadRaw : 'normal';
+  const resaltarMayoreo = totalPiezas >= 25 || tema === 'mayoreo';
+
+  const chips =
+    intencion === 'rastreo'
+      ? ['Consultar otro folio', 'Hablar con soporte']
+      : intencion === 'cotizar' || intencion === 'combo'
+      ? ['Cotizar 50 pzas', 'Cotizar 100 pzas', 'Confirmar pedido']
+      : ['Ver precios mayoreo', 'Tiempos de entrega', 'Métodos de pago'];
+
+  return { tema, densidad, resaltarMayoreo, chips };
 }
 
 function siguienteHueco(draft) {
@@ -137,12 +318,13 @@ function siguienteHueco(draft) {
   return 'LISTO';
 }
 
-function crearControladoresMongoose({ mongoose, Pedido, Producto }) {
+function crearControladoresMongoose({ mongoose, Pedido, Producto, Config, Resena }) {
   const db = () => mongoose.connection.db;
   const sessions = () => db().collection('agent_sessions');
   const knowledgeCol = () => db().collection('agent_knowledge');
   const feedbackCol = () => db().collection('agent_feedback');
   const eventsCol = () => db().collection('agent_events');
+  const promosCol = () => db().collection('agent_promos');
 
   async function ensureAgentIndexes() {
     if (mongoose.connection.readyState !== 1) return;
@@ -153,6 +335,30 @@ function crearControladoresMongoose({ mongoose, Pedido, Producto }) {
       knowledgeCol().createIndex({ tipo: 1, version: -1 }),
       feedbackCol().createIndex({ aprobado: 1, consolidado: 1 })
     ]);
+  }
+
+  async function cargarConfigActiva() {
+    try {
+      if (Config && typeof Config.findOne === 'function') return await Config.findOne({}).lean();
+      return await db().collection('configs').findOne({});
+    } catch (_) {
+      return null;
+    }
+  }
+
+  async function cargarPromoVigente() {
+    try {
+      const ahora = new Date();
+      return await promosCol().findOne({
+        activa: true,
+        $and: [
+          { $or: [{ inicio: { $exists: false } }, { inicio: { $lte: ahora } }] },
+          { $or: [{ fin: { $exists: false } }, { fin: { $gte: ahora } }] }
+        ]
+      });
+    } catch (_) {
+      return null;
+    }
   }
 
   async function cargarLexicoActivo() {
@@ -192,27 +398,35 @@ function crearControladoresMongoose({ mongoose, Pedido, Producto }) {
     const texto = rawMensaje.trim();
     const norm = normalizar(texto);
 
-    let session = await sessions().findOne({ sessionId }) || {
+    let session = (await sessions().findOne({ sessionId })) || {
       sessionId,
       estado: 'abierta',
       escalado: false,
+      motivoEscalamiento: null,
       cambios: 0,
       draft: {
         items: [],
         cliente: { nombre: null, telefono: null, direccion: 'Asistente IA / Recoger' },
-        metodoPago: null
+        metodoPago: null,
+        preferencias: { fuente: null, entrega: null },
+        contexto: { ultimoProductoId: null, ultimaCantidad: null }
       },
       historial: []
     };
+    session.draft.contexto = session.draft.contexto || { ultimoProductoId: null, ultimaCantidad: null };
+    session.draft.preferencias = session.draft.preferencias || { fuente: null, entrega: null };
 
-    const [productos, knowledgeDocs, lexicon] = await Promise.all([
+    const [productos, knowledgeDocs, lexicon, config, promoActiva] = await Promise.all([
       Producto.find().lean(),
       knowledgeCol().find({ tipo: 'faq_aprobada', activo: true }).toArray(),
-      cargarLexicoActivo()
+      cargarLexicoActivo(),
+      cargarConfigActiva(),
+      cargarPromoVigente()
     ]);
 
     const { intencion, confianza, faq } = evaluarIntencion(texto, knowledgeDocs, lexicon);
 
+    // Rastreo con siguiente paso y teléfono enmascarado
     if (intencion === 'rastreo' && !confirmar) {
       const folio = extraerFolioNumerico(texto);
       const tel = extraerTelefono(texto);
@@ -221,11 +435,90 @@ function crearControladoresMongoose({ mongoose, Pedido, Producto }) {
         const filtro = folio ? { folio } : { 'cliente.telefono': new RegExp(tel, 'i') };
         const pedidos = await Pedido.find(filtro).limit(3).lean();
         respuesta = pedidos.length
-          ? pedidos.map(p => `Folio #${p.folio}: estado "${p.estado}" · Total $${Number(p.total || 0).toFixed(2)}.`).join(' ')
+          ? pedidos.map(p => {
+              const t = String(p.cliente?.telefono || '');
+              const mask = t.length >= 4 ? `••••${t.slice(-4)}` : 's/n';
+              return `Folio #${p.folio} (${mask}): "${p.estado}" · $${Number(p.total || 0).toFixed(2)}. ${siguientePasoEstado(p.estado)}`;
+            }).join(' ')
           : 'No encontré pedidos con ese folio o teléfono.';
       }
-      await eventsCol().insertOne({ sessionId, intencion, confianza, escalado: false, at: new Date() });
-      return res.json({ sessionId, intencion, confianza, draft: session.draft, respuesta });
+      const ui = resolverUI({ intencion, draft: session.draft, escalado: false, productos, promoActiva });
+      await eventsCol().insertOne({ sessionId, intencion, confianza, escalado: false, textoCorto: norm.slice(0, 80), at: new Date() });
+      return res.json({ sessionId, intencion, confianza, draft: session.draft, respuesta, ui });
+    }
+
+    // Recompra express por teléfono o folio
+    if (intencion === 'recompra') {
+      const folio = extraerFolioNumerico(texto);
+      const tel = extraerTelefono(texto) || session.draft.cliente.telefono;
+      const filtro = folio ? { folio } : tel ? { 'cliente.telefono': new RegExp(tel, 'i') } : null;
+      const previo = filtro ? await Pedido.findOne(filtro).sort({ _id: -1 }).lean() : null;
+      if (previo && Array.isArray(previo.productos) && previo.productos.length) {
+        session.draft.items = previo.productos.map(p => ({
+          productoId: p.id,
+          nombre: p.nombre,
+          cantidad: Number(p.cantidad || 1),
+          precioUnitario: Number(p.precioUnitario || p.precio || 0),
+          total: Number(p.total || 0),
+          esTextoPrecio: Boolean(p.esTextoPrecio),
+          textoPrecio: p.textoPrecio || '',
+          textoGrabado: null,
+          tipografia: session.draft.preferencias.fuente || 'Moderna'
+        }));
+        const ui = resolverUI({ intencion, draft: session.draft, escalado: false, productos, promoActiva });
+        const respuesta = `Recuperé el folio #${previo.folio} (${session.draft.items.map(i => `${i.cantidad}x ${i.nombre}`).join(', ')}). Confirma el texto de grabado para generar tu nueva orden.`;
+        await sessions().updateOne({ sessionId }, { $set: { ...session, updatedAt: new Date() } }, { upsert: true });
+        return res.json({ sessionId, intencion, confianza, draft: session.draft, respuesta, ui });
+      }
+    }
+
+    // Comparador rápido
+    if (intencion === 'comparar' && productos.length >= 2) {
+      const top = productos.slice(0, 3).map(p => {
+        const r1 = calcularRangoProducto(p, 1);
+        const r50 = calcularRangoProducto(p, 50);
+        return `${p.nombre} (stock ${p.stock ?? 0}): 1 pza ${r1.esTexto ? r1.textoPrecio : `$${r1.precioUnitario}`} · 50 pzas ${r50.esTexto ? r50.textoPrecio : `$${r50.precioUnitario}`}`;
+      });
+      const ui = resolverUI({ intencion, draft: session.draft, escalado: false, productos, promoActiva });
+      return res.json({ sessionId, intencion, confianza, draft: session.draft, respuesta: `Comparativa: ${top.join(' | ')}.`, ui });
+    }
+
+    // Armador de combos por presupuesto
+    const presupuesto = extraerPresupuesto(norm);
+    if (intencion === 'combo' && presupuesto && productos.length) {
+      const conStock = productos.filter(p => Number(p.stock ?? 0) > 0);
+      const base = conStock[0] || productos[0];
+      const rango = calcularRangoProducto(base, 1);
+      const unit = rango.precioUnitario || 1;
+      const cantSugerida = Math.max(1, Math.min(Number(base.stock || 50), Math.floor(presupuesto / unit)));
+      const complemento = conStock.find(p => p.id !== base.id);
+      const extraTxt = complemento ? ` También puedes combinar con ${complemento.nombre}.` : '';
+      const ui = resolverUI({ intencion, draft: session.draft, escalado: false, productos, promoActiva });
+      return res.json({
+        sessionId,
+        intencion,
+        confianza,
+        draft: session.draft,
+        respuesta: `Con $${presupuesto} puedes armar ~${cantSugerida}x ${base.nombre} (${rango.esTexto ? rango.textoPrecio : `$${unit}`} c/u).${extraTxt}`,
+        ui
+      });
+    }
+
+    // Reseñas ancladas
+    if (intencion === 'resenas' && Resena) {
+      const docs = await Resena.find({}).sort({ _id: -1 }).limit(10).lean().catch(() => []);
+      const prom = docs.length
+        ? (docs.reduce((s, d) => s + Number(d.estrellas || 5), 0) / docs.length).toFixed(1)
+        : '5.0';
+      const ui = resolverUI({ intencion, draft: session.draft, escalado: false, productos, promoActiva });
+      return res.json({
+        sessionId,
+        intencion,
+        confianza,
+        draft: session.draft,
+        respuesta: `Promedio de ${docs.length} reseñas recientes: ${prom}/5 ⭐.`,
+        ui
+      });
     }
 
     if (/(quita|elimina|borra|cancela)/.test(norm)) {
@@ -254,7 +547,7 @@ function crearControladoresMongoose({ mongoose, Pedido, Producto }) {
         esTextoPrecio: calc.esTexto,
         textoPrecio: calc.textoPrecio,
         textoGrabado: idx >= 0 ? session.draft.items[idx].textoGrabado : null,
-        tipografia: idx >= 0 ? session.draft.items[idx].tipografia : null
+        tipografia: idx >= 0 ? session.draft.items[idx].tipografia : session.draft.preferencias.fuente || null
       };
       if (idx >= 0) {
         session.draft.items[idx] = item;
@@ -262,10 +555,50 @@ function crearControladoresMongoose({ mongoose, Pedido, Producto }) {
       } else {
         session.draft.items.push(item);
       }
+      if (calc.ahorroUnitario > 0) {
+        avisos.push(`Ahorro de $${calc.ahorroUnitario}/u vs. tramo base en ${producto.nombre}.`);
+      }
+      if (calc.siguienteTramo) {
+        avisos.push(`Siguiente tramo en ${calc.siguienteTramo.min}+ pzas (${calc.siguienteTramo.precio}).`);
+      }
+      session.draft.contexto.ultimoProductoId = producto.id;
+      session.draft.contexto.ultimaCantidad = cantidad;
+    }
+
+    if (!lineas.length) {
+      const prodMatch = buscarProductoPorTexto(texto, productos, lexicon);
+      const cantSuelta = extraerCantidadSuelta(norm);
+      const targetId = prodMatch?.id || session.draft.contexto.ultimoProductoId;
+      if (targetId && (cantSuelta || intencion === 'cotizar')) {
+        const prod = productos.find(p => String(p.id) === String(targetId));
+        if (prod) {
+          const cant = cantSuelta || session.draft.contexto.ultimaCantidad || 1;
+          const calc = calcularRangoProducto(prod, cant);
+          const idx = session.draft.items.findIndex(i => String(i.productoId) === String(prod.id));
+          const item = {
+            productoId: prod.id,
+            nombre: prod.nombre,
+            cantidad: cant,
+            precioUnitario: calc.precioUnitario,
+            total: calc.total,
+            esTextoPrecio: calc.esTexto,
+            textoPrecio: calc.textoPrecio,
+            textoGrabado: idx >= 0 ? session.draft.items[idx].textoGrabado : null,
+            tipografia: idx >= 0 ? session.draft.items[idx].tipografia : session.draft.preferencias.fuente || null
+          };
+          if (idx >= 0) session.draft.items[idx] = item;
+          else session.draft.items.push(item);
+          session.draft.contexto.ultimoProductoId = prod.id;
+          session.draft.contexto.ultimaCantidad = cant;
+          const upsell = productos.find(p => p.id !== prod.id && p.categoria === prod.categoria && Number(p.stock ?? 0) > 0);
+          if (upsell) avisos.push(`Complemento con stock: ${upsell.nombre}.`);
+        }
+      }
     }
 
     const fuente = FUENTES_VALIDAS.find(f => norm.includes(normalizar(f)));
     if (fuente) {
+      session.draft.preferencias.fuente = fuente;
       session.draft.items.forEach(i => {
         if (!i.tipografia || /cambia|mejor|fuente/.test(norm)) i.tipografia = fuente;
       });
@@ -285,14 +618,18 @@ function crearControladoresMongoose({ mongoose, Pedido, Producto }) {
     if (/transferencia|spei|clabe|deposito|tarjeta/.test(norm)) session.draft.metodoPago = 'Tarjeta / Transferencia';
     if (/efectivo|recoger/.test(norm)) session.draft.metodoPago = 'Efectivo / Al Recoger';
 
-    if (intencion === 'escalar') {
+    const motivosViabilidad = evaluarViabilidadDiseno(session.draft, productos, norm);
+    if (intencion === 'escalar' || motivosViabilidad.includes('urgencia')) {
       session.escalado = true;
       session.estado = 'requiere_atencion';
+      session.motivoEscalamiento = motivosViabilidad[0] || 'reclamo_o_humano';
     }
 
     const hueco = siguienteHueco(session.draft);
     let respuesta = '';
     let folioCreado = null;
+    let ticketWhatsApp = null;
+    let confianzaFinal = confianza;
 
     if (confirmar && hueco === 'LISTO') {
       const ultimoPedido = await Pedido.findOne().sort({ folio: -1 }).lean();
@@ -332,19 +669,34 @@ function crearControladoresMongoose({ mongoose, Pedido, Producto }) {
       await nuevoPedido.save();
 
       session.estado = 'confirmado';
+      confianzaFinal = 0.98;
+      ticketWhatsApp = `Kromantra Folio #${folioCreado} | Total $${totalGeneral.toFixed(2)} | Pago: ${session.draft.metodoPago}${config?.banco ? ` (${config.banco})` : ''}`;
       respuesta = `Listo, registré tu pedido con folio #${folioCreado} por $${totalGeneral.toFixed(2)}.`;
     } else if (intencion === 'escalar') {
-      respuesta = 'Pasé tu caso a "Requiere atención" en el panel de administración con el borrador guardado.';
+      respuesta = `Pasé tu caso a "Requiere atención" en el panel de administración con el borrador guardado${config?.whatsapp ? ` (WhatsApp: ${config.whatsapp})` : ''}.`;
+    } else if (intencion === 'horarios' && config?.horarios) {
+      respuesta = `Nuestros horarios de atención son: ${config.horarios}.`;
+      confianzaFinal = 0.92;
+    } else if (intencion === 'tiempos' && config?.tiempoElaboracion) {
+      respuesta = `Tiempo de elaboración estimado: ${config.tiempoElaboracion}.`;
+      confianzaFinal = 0.92;
+    } else if (intencion === 'pago' && config?.banco) {
+      respuesta = `Aceptamos ${config.banco}${config.titular ? ` (${config.titular})` : ''} y Efectivo / Al Recoger.`;
+      confianzaFinal = 0.92;
     } else if (faq && !session.draft.items.length) {
       respuesta = `${faq.respuesta} Si quieres armar tu orden, dime qué producto y cuántas piezas buscas.`;
+      confianzaFinal = Math.max(confianza, 0.85);
     } else if (hueco === 'LISTO') {
       const total = session.draft.items.reduce((s, i) => s + Number(i.total || 0), 0);
       const resumen = session.draft.items
         .map(i => `${i.cantidad}x ${i.nombre} ("${i.textoGrabado}", ${i.tipografia})`)
         .join(' + ');
-      respuesta = `${avisos.join(' ')} Resumen: ${resumen}. Total: $${total.toFixed(2)} (${session.draft.metodoPago}). Confirma para generar folio.`.trim();
+      const promoTxt = promoActiva?.mensaje ? ` [Promo: ${promoActiva.mensaje}]` : '';
+      respuesta = `${avisos.join(' ')} Resumen: ${resumen}. Total: $${total.toFixed(2)} (${session.draft.metodoPago}).${promoTxt} Confirma para generar folio.`.trim();
+      confianzaFinal = 0.94;
     } else {
       respuesta = `${avisos.join(' ')} ${hueco}`.trim();
+      if (session.draft.items.length) confianzaFinal = Math.max(confianza, 0.8);
     }
 
     session.historial = [
@@ -354,12 +706,22 @@ function crearControladoresMongoose({ mongoose, Pedido, Producto }) {
     ].slice(-24);
     session.updatedAt = new Date();
 
+    const ui = resolverUI({ intencion, draft: session.draft, escalado: session.escalado, productos, promoActiva });
+
     await Promise.all([
       sessions().updateOne({ sessionId }, { $set: session }, { upsert: true }),
-      eventsCol().insertOne({ sessionId, intencion, confianza, escalado: session.escalado, at: new Date() })
+      eventsCol().insertOne({
+        sessionId,
+        intencion,
+        confianza: confianzaFinal,
+        escalado: session.escalado,
+        motivo: session.motivoEscalamiento || null,
+        textoCorto: norm.slice(0, 80),
+        at: new Date()
+      })
     ]);
 
-    return res.json({ sessionId, folio: folioCreado, intencion, confianza, draft: session.draft, respuesta });
+    return res.json({ sessionId, folio: folioCreado, ticketWhatsApp, intencion, confianza: confianzaFinal, draft: session.draft, respuesta, ui });
   }
 
   async function registrarFeedback(req, res) {
@@ -439,7 +801,18 @@ function crearControladoresMongoose({ mongoose, Pedido, Producto }) {
 
     const totalEventos = eventos.length;
     const escaladosCount = eventos.filter(e => e.escalado).length;
-    const sinMatchCount = eventos.filter(e => (e.confianza || 0) < 0.6).length;
+    const sinMatchCount = eventos.filter(e => (e.confianza || 0) < 0.7).length;
+
+    const conteoFallos = new Map();
+    for (const ev of eventos) {
+      if ((ev.confianza || 0) < 0.7 && ev.textoCorto) {
+        conteoFallos.set(ev.textoCorto, (conteoFallos.get(ev.textoCorto) || 0) + 1);
+      }
+    }
+    const topFallos = [...conteoFallos.entries()]
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 8)
+      .map(([consulta, veces]) => ({ consulta, veces }));
 
     return res.json({
       versionLexico: lexicon ? lexicon.version : 0,
@@ -448,6 +821,7 @@ function crearControladoresMongoose({ mongoose, Pedido, Producto }) {
         tasaEscalamiento: totalEventos ? Number(((escaladosCount / totalEventos) * 100).toFixed(1)) : 0,
         tasaBajaConfianza: totalEventos ? Number(((sinMatchCount / totalEventos) * 100).toFixed(1)) : 0
       },
+      topFallos,
       escalados
     });
   }
