@@ -23,48 +23,18 @@
             --shadow-lg: 0 20px 30px -10px rgba(0,0,0,0.15);
         }
 
-        html[data-tema="laser"] {
-            --primary: #0f766e;
-            --primary-hover: #115e59;
-            --accent-soft: #f0fdfa;
-        }
+        html[data-tema="laser"] { --primary: #0f766e; --primary-hover: #115e59; --accent-soft: #f0fdfa; }
+        html[data-tema="sublimado"] { --primary: #9333ea; --primary-hover: #7e22ce; --accent-soft: #faf5ff; }
+        html[data-tema="mayoreo"] { --primary: #b45309; --primary-hover: #92400e; --accent-soft: #fffbeb; }
+        html[data-tema="temporada"] { --primary: #db2777; --primary-hover: #be185d; --accent-soft: #fdf2f8; }
+        html[data-tema="contraste"] { --primary: #1e293b; --primary-hover: #0f172a; --accent-soft: #f1f5f9; }
 
-        html[data-tema="sublimado"] {
-            --primary: #9333ea;
-            --primary-hover: #7e22ce;
-            --accent-soft: #faf5ff;
-        }
-
-        html[data-tema="mayoreo"] {
-            --primary: #b45309;
-            --primary-hover: #92400e;
-            --accent-soft: #fffbeb;
-        }
-
-        html[data-tema="temporada"] {
-            --primary: #db2777;
-            --primary-hover: #be185d;
-            --accent-soft: #fdf2f8;
-        }
-
-        html[data-tema="contraste"] {
-            --primary: #1e293b;
-            --primary-hover: #0f172a;
-            --accent-soft: #f1f5f9;
-        }
-
-        html[data-densidad="compacta"] {
-            --section-gap: 20px;
-        }
-
-        html[data-densidad="enfoque"] {
-            --section-gap: 16px;
-        }
+        html[data-densidad="compacta"] { --section-gap: 20px; }
+        html[data-densidad="enfoque"] { --section-gap: 16px; }
 
         body { font-family: 'Inter', sans-serif; background-color: var(--bg); color: var(--text); margin: 0; padding: 0; scroll-behavior: smooth; }
         
         @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
-        @keyframes scaleUp { from { transform: scale(0.92); opacity: 0; } to { transform: scale(1); opacity: 1; } }
         @keyframes slideUp { from { transform: translateY(15px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
 
         #pantalla-carga {
@@ -136,11 +106,7 @@
         .rango-box { font-size: 11.5px; color: var(--text-muted); background: #f8fafc; padding: 10px 12px; border-radius: 8px; margin-bottom: 14px; border: 1px solid var(--border); }
         .rango-box ul { margin: 4px 0 0 0; padding-left: 14px; }
         .resaltar-mayoreo .rango-box,
-        .resaltar-mayoreo [data-mayoreo="true"] {
-            outline: 2px solid var(--primary);
-            background: var(--accent-soft);
-        }
-        .badge-etiqueta { position: absolute; top: 12px; left: 12px; background: linear-gradient(135deg, #f59e0b, #d97706); color: white; font-size: 10px; font-weight: 800; padding: 5px 10px; border-radius: 20px; z-index: 2; text-transform: uppercase; }
+        .resaltar-mayoreo [data-mayoreo="true"] { outline: 2px solid var(--primary); background: var(--accent-soft); }
         .btn-personalizar { background: var(--primary); color: white; border: none; padding: 12px; border-radius: 10px; font-weight: 700; cursor: pointer; width: 100%; font-size: 13.5px; transition: all 0.2s; }
         .btn-personalizar:hover { background: var(--primary-hover); }
 
@@ -219,11 +185,11 @@
             </div>
             <div class="info-card">
                 <h2>🛠️ Materiales y Precisión</h2>
-                <div class="materiales-grid" id="materiales-container"><div class="material-item"><b>Cargando...</b></div></div>
+                <div class="materiales-grid" id="materiales-container"><div class="material-item"><b>Grabado láser</b><span>Acero, madera y acrílico</span></div></div>
             </div>
             <div class="info-card">
                 <h2>✨ Galería de Trabajos</h2>
-                <div class="galeria-grid" id="galeria-container"><p style="color:#64748b; font-size:13px;">Cargando galería...</p></div>
+                <div class="galeria-grid" id="galeria-container"><p style="color:#64748b; font-size:13px;">Pronto agregaremos más fotos de nuestros trabajos.</p></div>
             </div>
             <div class="info-card">
                 <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #e2e8f0; padding-bottom: 10px; margin-bottom: 20px;">
@@ -339,7 +305,6 @@
         </div>
     </div>
 
-    <!-- Widget Motor IA Propio Kromantra -->
     <button id="km-agent-btn" type="button">🤖 Asistente IA</button>
     <section id="km-agent-box" aria-label="Asistente Kromantra">
         <div class="km-hdr">
@@ -365,6 +330,13 @@
         let configGlobal = { whatsapp: '525514494333', tarjeta: '4152314063676335', titular: 'Carolina Perez Mendez', banco: 'BBVA' };
         let carrito = [], productosGlobal = [], categoriaSeleccionada = 'todos', productoSeleccionadoIndex = null;
 
+        function esUrlImagenSegura(url) {
+            if (!url || typeof url !== 'string') return false;
+            const clean = url.trim();
+            if (!clean || clean.includes('via.placeholder.com')) return false;
+            return clean.startsWith('data:image/') || clean.startsWith('/') || clean.startsWith('https://') || clean.startsWith('http://') || !clean.includes('://');
+        }
+
         function aplicarEsteticaIA(ui = {}) {
             const tema = KM_TEMAS_VALIDOS.has(ui.tema) ? ui.tema : 'default';
             const densidad = KM_DENSIDADES_VALIDAS.has(ui.densidad) ? ui.densidad : 'normal';
@@ -374,9 +346,7 @@
             document.documentElement.dataset.densidad = densidad;
             document.body.classList.toggle('resaltar-mayoreo', resaltarMayoreo);
 
-            try {
-                sessionStorage.setItem('km_ia_ui', JSON.stringify({ tema, densidad, resaltarMayoreo }));
-            } catch (_) {}
+            try { sessionStorage.setItem('km_ia_ui', JSON.stringify({ tema, densidad, resaltarMayoreo })); } catch (_) {}
         }
 
         (function restaurarEsteticaIA() {
@@ -416,7 +386,10 @@
                     configGlobal = data;
                     if (data.titulo) { document.getElementById('page-title').innerText = `${data.titulo} | Regalos y Mayoreo`; document.getElementById('lbl-titulo').innerText = data.titulo; }
                     if (data.subtitulo) document.getElementById('lbl-subtitulo').innerText = data.subtitulo;
-                    if (data.quienesSomos) document.getElementById('lbl-quienes').innerText = data.quienesSomos;
+                    const quienes = String(data.quienesSomos || '').trim();
+                    if (quienes && quienes.toLowerCase() !== 'empresa') {
+                        document.getElementById('lbl-quienes').innerText = quienes;
+                    }
                     if (data.banco) document.getElementById('banco-txt').innerText = data.banco;
                     if (data.tarjeta) document.getElementById('tarjeta-txt').innerText = data.tarjeta;
                     if (data.titular) document.getElementById('titular-txt').innerText = data.titular;
@@ -424,8 +397,20 @@
                     if (data.horarios) document.getElementById('lbl-horarios').innerText = data.horarios;
                     if (data.instagram) document.getElementById('link-instagram').href = data.instagram;
                     if (data.tiktok) document.getElementById('link-tiktok').href = data.tiktok;
-                    if (data.materiales?.length) document.getElementById('materiales-container').innerHTML = data.materiales.map(m => `<div class="material-item"><b>${m.titulo || ''}</b><span>${m.descripcion || ''}</span></div>`).join('');
-                    if (data.galeria?.length) document.getElementById('galeria-container').innerHTML = data.galeria.map(url => `<img src="${url || 'https://via.placeholder.com/400'}" alt="Trabajo" class="galeria-img">`).join('');
+
+                    const mats = (data.materiales || []).filter(m => (m?.titulo || '').trim() || (m?.descripcion || '').trim());
+                    if (mats.length) {
+                        document.getElementById('materiales-container').innerHTML = mats
+                            .map(m => `<div class="material-item"><b>${m.titulo || ''}</b><span>${m.descripcion || ''}</span></div>`)
+                            .join('');
+                    }
+
+                    const gal = (data.galeria || []).filter(esUrlImagenSegura);
+                    if (gal.length) {
+                        document.getElementById('galeria-container').innerHTML = gal
+                            .map(url => `<img src="${url}" alt="Trabajo" class="galeria-img" onerror="this.closest('img').remove()">`)
+                            .join('');
+                    }
                 }
             } catch (e) {}
         }
@@ -497,7 +482,8 @@
                     return `<li>${etiqueta}: <b>${val}</b></li>`;
                 }).join('');
                 const stockNum = p.stock ?? 0;
-                return `<div class="card"><div><div class="card-img-wrapper"><img src="${p.imagen || 'https://via.placeholder.com/300'}" alt="${p.nombre}"></div><div style="display:flex; justify-content:space-between; margin-bottom:6px;"><span style="font-size:10px; background:#e0e7ff; color:#3730a3; padding:3px 8px; border-radius:6px; font-weight:700;">${p.categoria || 'Grabado láser'}</span><span style="font-size:10px; background:${stockNum > 0 ? '#d1fae5' : '#fee2e2'}; color:${stockNum > 0 ? '#065f46' : '#991b1b'}; padding:3px 8px; border-radius:6px; font-weight:700;">${stockNum} disp.</span></div><h3>${p.nombre}</h3><div class="rango-box"><b>Mayoreo / Precios:</b><ul>${rangosHTML}</ul></div></div><button class="btn-personalizar" onclick="abrirModalPersonalizacion(${index})">✨ Personalizar y Agregar</button></div>`;
+                const imgSrc = esUrlImagenSegura(p.imagen) ? p.imagen : 'logo.jpg';
+                return `<div class="card"><div><div class="card-img-wrapper"><img src="${imgSrc}" alt="${p.nombre}" onerror="this.src='logo.jpg'"></div><div style="display:flex; justify-content:space-between; margin-bottom:6px;"><span style="font-size:10px; background:#e0e7ff; color:#3730a3; padding:3px 8px; border-radius:6px; font-weight:700;">${p.categoria || 'Grabado láser'}</span><span style="font-size:10px; background:${stockNum > 0 ? '#d1fae5' : '#fee2e2'}; color:${stockNum > 0 ? '#065f46' : '#991b1b'}; padding:3px 8px; border-radius:6px; font-weight:700;">${stockNum} disp.</span></div><h3>${p.nombre}</h3><div class="rango-box"><b>Mayoreo / Precios:</b><ul>${rangosHTML}</ul></div></div><button class="btn-personalizar" onclick="abrirModalPersonalizacion(${index})">✨ Personalizar y Agregar</button></div>`;
             }).join('');
         }
 
@@ -688,4 +674,3 @@
     </script>
 </body>
 </html>
-```[cite: 2]
