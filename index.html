@@ -129,22 +129,87 @@
         .info-pago-box { font-size: 11.5px; background: #eff6ff; padding: 12px; border-radius: 10px; border: 1px solid #bfdbfe; color: #1e3a8a; display: none; margin-top: 4px; }
         .btn-checkout { background: #10b981; color: white; border: none; padding: 14px; border-radius: 10px; font-weight: 800; cursor: pointer; width: 100%; font-size: 14.5px; }
 
-        /* WIDGET MOTOR IA PROPIO KROMANTRA */
-        #km-agent-btn{position:fixed;right:20px;bottom:20px;z-index:2600;padding:12px 16px;border-radius:999px;border:none;background:var(--primary);color:#fff;font-weight:700;cursor:pointer;box-shadow:0 10px 25px rgba(79,70,229,.35)}
-        #km-agent-box{position:fixed;right:20px;bottom:76px;width:360px;max-width:calc(100vw - 32px);max-height:76vh;display:none;flex-direction:column;background:#ffffff;color:#0f172a;border:1px solid #e2e8f0;border-radius:18px;overflow:hidden;z-index:2600;box-shadow:0 20px 45px rgba(15,23,42,.25)}
-        #km-agent-box.open{display:flex}
-        .km-hdr{padding:12px 14px;background:var(--primary);color:#fff;display:flex;justify-content:space-between;align-items:center;font-weight:700}
-        .km-draft{padding:8px 12px;background:#f8fafc;border-bottom:1px solid #e2e8f0;font-size:12px;color:#334155}
-        .km-msgs{padding:12px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;flex:1}
-        .km-msg{padding:9px 11px;border-radius:12px;font-size:13px;line-height:1.4;max-width:88%}
-        .km-msg.user{align-self:flex-end;background:var(--primary);color:#fff}
-        .km-msg.bot{align-self:flex-start;background:var(--accent-soft);color:#0f172a}
-        .km-chips{display:flex;flex-wrap:wrap;gap:6px;padding:0 12px 8px}
-        .km-chip{background:var(--accent-soft);color:var(--primary);border:1px solid var(--primary);border-radius:999px;padding:4px 10px;font-size:11px;font-weight:700;cursor:pointer}
-        .km-bar{padding:8px 10px;border-top:1px solid #e2e8f0;display:flex;gap:6px}
-        .km-bar input{flex:1;padding:8px 10px;border-radius:10px;border:1px solid #cbd5e1;font-size:13px}
-        .km-bar button,.km-confirm{padding:8px 12px;border-radius:10px;border:none;background:#10b981;color:#fff;font-weight:700;cursor:pointer}
-        .km-confirm{margin:0 10px 10px;display:none}
+        /* WIDGET MOTOR IA PROPIO KROMANTRA — ESTILO PROFESIONAL */
+        #km-agent-btn {
+            position: fixed; right: 20px; bottom: 20px; z-index: 2600;
+            padding: 12px 18px; border-radius: 999px; border: none;
+            background: linear-gradient(135deg, #0f172a, var(--primary));
+            color: #fff; font-weight: 700; font-size: 13.5px; cursor: pointer;
+            box-shadow: 0 12px 28px rgba(15, 23, 42, 0.28);
+            transition: transform 0.18s ease, box-shadow 0.18s ease;
+        }
+        #km-agent-btn:hover { transform: translateY(-2px); box-shadow: 0 16px 34px rgba(15, 23, 42, 0.34); }
+        #km-agent-box {
+            position: fixed; right: 20px; bottom: 78px;
+            width: 380px; max-width: calc(100vw - 28px); height: min(580px, 76vh);
+            display: none; flex-direction: column;
+            background: #ffffff; color: #0f172a;
+            border: 1px solid #e2e8f0; border-radius: 20px; overflow: hidden;
+            z-index: 2600; box-shadow: 0 24px 55px rgba(15, 23, 42, 0.24);
+        }
+        #km-agent-box.open { display: flex; animation: slideUp 0.22s ease; }
+        .km-hdr {
+            padding: 13px 15px;
+            background: linear-gradient(135deg, #0f172a, var(--primary));
+            color: #fff; display: flex; justify-content: space-between; align-items: center; gap: 10px;
+        }
+        .km-hdr-title { display: flex; flex-direction: column; }
+        .km-hdr-title strong { font-size: 14px; font-weight: 800; letter-spacing: 0.01em; }
+        .km-hdr-title small { font-size: 11px; opacity: 0.82; font-weight: 500; }
+        .km-hdr-actions { display: flex; align-items: center; gap: 6px; }
+        .km-icon-btn {
+            background: rgba(255, 255, 255, 0.16); border: 1px solid rgba(255, 255, 255, 0.22);
+            color: #fff; border-radius: 8px; width: 30px; height: 30px;
+            display: inline-flex; align-items: center; justify-content: center;
+            cursor: pointer; font-size: 13px; font-weight: 700; transition: background 0.15s ease;
+        }
+        .km-icon-btn:hover { background: rgba(255, 255, 255, 0.28); }
+        .km-draft {
+            padding: 9px 13px; background: #f8fafc; border-bottom: 1px solid #e2e8f0;
+            font-size: 12px; color: #334155; line-height: 1.4; font-weight: 500;
+        }
+        .km-msgs {
+            padding: 14px; overflow-y: auto; display: flex; flex-direction: column;
+            gap: 9px; flex: 1; background: #f8fafc;
+        }
+        .km-msg {
+            padding: 10px 13px; border-radius: 14px; font-size: 13px; line-height: 1.45;
+            max-width: 88%; white-space: pre-line; word-wrap: break-word;
+        }
+        .km-msg.user {
+            align-self: flex-end; background: var(--primary); color: #fff;
+            border-bottom-right-radius: 4px; box-shadow: 0 4px 12px rgba(15, 23, 42, 0.12);
+        }
+        .km-msg.bot {
+            align-self: flex-start; background: #ffffff; color: #0f172a;
+            border: 1px solid #e2e8f0; border-bottom-left-radius: 4px;
+            box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+        }
+        .km-chips {
+            display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 12px;
+            background: #ffffff; border-top: 1px solid #f1f5f9;
+        }
+        .km-chip {
+            background: var(--accent-soft); color: var(--primary);
+            border: 1px solid color-mix(in srgb, var(--primary) 35%, transparent);
+            border-radius: 999px; padding: 5px 11px; font-size: 11.5px; font-weight: 700;
+            cursor: pointer; transition: all 0.15s ease;
+        }
+        .km-chip:hover { background: var(--primary); color: #fff; border-color: var(--primary); }
+        .km-bar {
+            padding: 9px 11px; border-top: 1px solid #e2e8f0; display: flex; gap: 7px; background: #ffffff;
+        }
+        .km-bar input {
+            flex: 1; padding: 9px 12px; border-radius: 11px; border: 1px solid #cbd5e1;
+            font-size: 13px; outline: none; background: #f8fafc;
+        }
+        .km-bar input:focus { border-color: var(--primary); background: #ffffff; }
+        .km-bar button, .km-confirm {
+            padding: 9px 14px; border-radius: 11px; border: none;
+            background: #10b981; color: #fff; font-weight: 700; cursor: pointer; font-size: 13px;
+        }
+        .km-bar button:hover, .km-confirm:hover { background: #059669; }
+        .km-confirm { margin: 0 11px 10px; display: none; }
 
         @media (prefers-reduced-motion: reduce) {
             * { transition: none !important; animation: none !important; }
@@ -308,8 +373,14 @@
     <button id="km-agent-btn" type="button">🤖 Asistente IA</button>
     <section id="km-agent-box" aria-label="Asistente Kromantra">
         <div class="km-hdr">
-            <span>Asistente Kromantra</span>
-            <button id="km-close" type="button" style="background:none;border:none;color:#fff;cursor:pointer;font-size:16px">✕</button>
+            <div class="km-hdr-title">
+                <strong>Asistente Kromantra</strong>
+                <small>Cotización, grabado y folios</small>
+            </div>
+            <div class="km-hdr-actions">
+                <button id="km-reset" class="km-icon-btn" type="button" title="Reiniciar sesión y borrador">↺</button>
+                <button id="km-close" class="km-icon-btn" type="button" title="Cerrar asistente">✕</button>
+            </div>
         </div>
         <div id="km-draft" class="km-draft">Borrador vacío: dime qué producto y cuántas piezas buscas.</div>
         <div id="km-msgs" class="km-msgs">
@@ -583,6 +654,7 @@
             let sessionId = localStorage.getItem(sidKey) || '';
             const btn = document.getElementById('km-agent-btn');
             const box = document.getElementById('km-agent-box');
+            const resetBtn = document.getElementById('km-reset');
             const closeBtn = document.getElementById('km-close');
             const form = document.getElementById('km-form');
             const input = document.getElementById('km-input');
@@ -593,6 +665,21 @@
 
             btn.addEventListener('click', () => box.classList.toggle('open'));
             closeBtn.addEventListener('click', () => box.classList.remove('open'));
+
+            function reiniciarSesionLocal() {
+                sessionId = '';
+                try {
+                    localStorage.removeItem(sidKey);
+                    sessionStorage.removeItem('km_ia_ui');
+                } catch (_) {}
+                aplicarEsteticaIA({ tema: 'default', densidad: 'normal', resaltarMayoreo: false });
+                draftEl.textContent = 'Borrador vacío: dime qué producto y cuántas piezas buscas.';
+                confirmBtn.style.display = 'none';
+                chipsEl.innerHTML = '';
+                msgs.innerHTML = '<div class="km-msg bot">Sesión reiniciada. ¿Qué producto y cuántas piezas quieres cotizar hoy?</div>';
+            }
+
+            resetBtn.addEventListener('click', reiniciarSesionLocal);
 
             function addMsg(role, text) {
                 const div = document.createElement('div');
@@ -610,8 +697,13 @@
                     chip.className = 'km-chip';
                     chip.textContent = String(txt);
                     chip.addEventListener('click', () => {
-                        addMsg('user', String(txt));
-                        enviarTurno({ mensaje: String(txt), confirmar: false });
+                        const label = String(txt);
+                        if (label.toLowerCase() === 'limpiar borrador') {
+                            reiniciarSesionLocal();
+                            return;
+                        }
+                        addMsg('user', label);
+                        enviarTurno({ mensaje: label, confirmar: false });
                     });
                     chipsEl.appendChild(chip);
                 });
@@ -647,7 +739,11 @@
                     }
                     if (data.folio) {
                         confirmBtn.style.display = 'none';
-                        try { sessionStorage.removeItem('km_ia_ui'); } catch (_) {}
+                        sessionId = '';
+                        try {
+                            localStorage.removeItem(sidKey);
+                            sessionStorage.removeItem('km_ia_ui');
+                        } catch (_) {}
                         cargarCatalogo();
                     }
                 } catch (e) {
