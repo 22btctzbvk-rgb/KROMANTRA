@@ -31,6 +31,12 @@ const STOPWORDS_ALIAS = new Set([
   'mayoreo', 'precio', 'precios', 'cotizar', 'pedido', 'quiero', 'para', 'con', 'sin'
 ]);
 
+const TOKENS_NO_ALIAS = new Set([
+  ...STOPWORDS_ALIAS,
+  'combo', 'combos', 'paquete', 'kit', 'ambos', 'todos', 'todas',
+  'igual', 'mismo', 'folio', 'total', 'cuesta'
+]);
+
 function normalizar(texto = '') {
   return String(texto)
     .toLowerCase()
@@ -46,6 +52,14 @@ function singularizarToken(tok = '') {
   if (tok.endsWith('es') && tok.length > 4) return tok.slice(0, -2);
   if (tok.endsWith('s') && tok.length > 3) return tok.slice(0, -1);
   return tok;
+}
+
+function limpiarAliasProducto(aliases = []) {
+  return [...new Set(
+    (aliases || [])
+      .map(a => singularizarToken(normalizar(a)))
+      .filter(a => a && a.length >= 3 && !TOKENS_NO_ALIAS.has(a))
+  )].slice(0, 12);
 }
 
 function trigramas(str = '') {
@@ -76,10 +90,8 @@ function expandirTokens(tokens = [], lexiconAliases = {}) {
       }
     }
     for (const [prodId, aliases] of Object.entries(lexiconAliases || {})) {
-      if ((aliases || []).some(a => {
-        const na = normalizar(a);
-        return na === t || singularizarToken(na) === sing;
-      })) {
+      const limpios = limpiarAliasProducto(aliases);
+      if (limpios.some(na => na === t || singularizarToken(na) === sing)) {
         set.add(String(prodId));
       }
     }
@@ -146,6 +158,81 @@ function calcularRangoProducto(producto, cantidad) {
     siguienteTramo,
     rangosOrdenados: ordenados
   };
+}
+
+function sincronizarTotalesDraft(draft, productos) {
+  if (!draft || !Array.isArray(draft.items)) return;
+  for (const item of draft.items) {
+    const prod = productos.find(p => String(p.id) === String(item.productoId));
+    if (!prod) continue;
+    const calc = calcularRangoProducto(prod, Number(item.cantidad || 1));
+    item.precioUnitario = calc.precioUnitario;
+    item.total = calc.total;
+    item.esTextoPrecio = calc.esTexto;
+    item.textoPrecio = calc.textoPrecio;
+    if (!item.material) item.material = prod.material || prod.categoria || null;
+  }
+}
+
+function fusionarItemsSinResiduos(draft, productos) {
+  const mapa = new Map();
+  for (const item of (draft.items || [])) {
+    const prod = productos.find(
+      p => String(p.id) === String(item.productoId) || normalizar(p.nombre) === normalizar(item.nombre)
+    );
+    const clave = prod ? String(prod.id) : `raw:${normalizar(item.nombre || item.productoId)}`;
+    const cantidad = Math.max(1, Number(item.cantidad || 1));
+
+    if (!mapa.has(clave)) {
+      mapa.set(clave, {
+        ...item,
+        productoId: prod ? prod.id : item.productoId,
+        nombre: prod ? prod.nombre : item.nombre,
+        cantidad
+      });
+    } else {
+      const prev = mapa.get(clave);
+      prev.cantidad = Math.max(prev.cantidad, cantidad);
+      prev.textoGrabado = prev.textoGrabado || item.textoGrabado || null;
+      prev.tipografia = prev.tipografia || item.tipografia || null;
+      prev.material = prev.material || item.material || null;
+    }
+  }
+  draft.items = [...mapa.values()];
+  sincronizarTotalesDraft(draft, productos);
+}
+
+function normalizarAlcanceGrabado(textoNorm = '') {
+  return /^(ambos|ambos productos|todos|todas|igual|el mismo|mismo texto|mismo diseno|mismo diseño|lo mismo)$/i.test(
+    textoNorm.trim()
+  );
+}
+
+function construirDesgloseInteligente(draft, productos) {
+  let suma = 0;
+  let hayPrecioTexto = false;
+  const lineas = (draft.items || []).map(i => {
+    const prod = productos.find(p => String(p.id) === String(i.productoId));
+    const calc = prod ? calcularRangoProducto(prod, Number(i.cantidad || 1)) : null;
+    const unit = calc ? calc.precioUnitario : Number(i.precioUnitario || 0);
+    const subtotal = calc ? calc.total : Number(i.total || 0);
+    const esTexto = calc ? calc.esTexto : Boolean(i.esTextoPrecio);
+    const textoPrecio = calc ? calc.textoPrecio : (i.textoPrecio || '');
+    const grabTxt = i.textoGrabado ? ` · Grabado: "${i.textoGrabado}"` : '';
+
+    if (esTexto) {
+      hayPrecioTexto = true;
+      return `• ${i.cantidad}x ${i.nombre}: ${textoPrecio}${grabTxt}`;
+    }
+    suma += subtotal;
+    return `• ${i.cantidad}x ${i.nombre}: $${subtotal.toFixed(2)} ($${unit} c/u)${grabTxt}`;
+  });
+
+  const totalTxt = hayPrecioTexto
+    ? `Subtotal numérico: $${suma.toFixed(2)} (incluye ítems por cotizar)`
+    : `Total estimado: $${suma.toFixed(2)}`;
+
+  return `${lineas.join('\n')}\n${totalTxt}`;
 }
 
 function extraerFolioNumerico(texto = '') {
@@ -256,10 +343,7 @@ function puntuarProducto(fragmento, producto, lexicon) {
 
   if (scoreCatalogo >= 0.85) return scoreCatalogo;
 
-  const aliases = (lexicon?.aliases?.[String(producto.id)] || [])
-    .map(a => normalizar(a))
-    .filter(a => a && !STOPWORDS_ALIAS.has(singularizarToken(a)));
-
+  const aliases = limpiarAliasProducto(lexicon?.aliases?.[String(producto.id)] || []);
   let scoreAlias = 0;
   for (const alias of aliases) {
     if (norm.includes(alias)) scoreAlias = Math.max(scoreAlias, 0.72);
@@ -368,11 +452,17 @@ function responderDesdeEstudioPagina({ texto, norm, estudio, productos, lexicon 
   const docs = [];
 
   for (const sec of (estudio.secciones || [])) {
-    docs.push({
-      titulo: sec.titulo || sec.id,
-      cuerpo: sec.texto || '',
-      tokens: tokenizar(`${sec.titulo || ''} ${sec.texto || ''}`, lexicon?.aliases || {})
-    });
+    const fragmentos = String(sec.texto || '')
+      .split(/\s*\|\s*|(?<=[.!?])\s+/)
+      .map(s => s.trim())
+      .filter(Boolean);
+    for (const frag of (fragmentos.length ? fragmentos : [sec.texto || ''])) {
+      docs.push({
+        titulo: sec.titulo || sec.id,
+        cuerpo: frag,
+        tokens: tokenizar(`${sec.titulo || ''} ${frag}`, lexicon?.aliases || {})
+      });
+    }
   }
   for (const p of (estudio.productos || productos || [])) {
     const rangosTxt = Array.isArray(p.rangos) ? p.rangos.join(', ') : '';
@@ -676,9 +766,12 @@ function crearControladoresMongoose({ mongoose, Pedido, Producto, Config, Resena
       cargarPromoVigente()
     ]);
 
+    fusionarItemsSinResiduos(session.draft, productos);
+
     const { intencion, confianza, faq } = evaluarIntencion(texto, knowledgeDocs, lexicon);
 
     const responderRapido = async (respuesta, confianzaOverride = confianza, extra = {}) => {
+      fusionarItemsSinResiduos(session.draft, productos);
       const huecoActual = siguienteHueco(session.draft);
       session.historial = [
         ...session.historial,
@@ -711,6 +804,18 @@ function crearControladoresMongoose({ mongoose, Pedido, Producto, Config, Resena
       session.escalado = false;
       session.motivoEscalamiento = null;
       return responderRapido('Borrador limpio. ¿Qué producto y cuántas piezas quieres cotizar hoy?');
+    }
+
+    const esConsultaComboBorrador =
+      /(cuanto cuesta|cuanto es|cuanto sale|total|ese combo|el combo|desglose|resumen)/i.test(norm) &&
+      session.draft.items.length > 0 &&
+      !confirmar;
+
+    if (esConsultaComboBorrador) {
+      const desglose = construirDesgloseInteligente(session.draft, productos);
+      const huecoPendiente = siguienteHueco(session.draft);
+      const cola = huecoPendiente !== 'LISTO' ? `\n\n${huecoPendiente}` : '\n\nYa puedes confirmar tu pedido.';
+      return responderRapido(`${desglose}${cola}`, 0.94);
     }
 
     if (intencion === 'rastreo' && !confirmar) {
@@ -749,6 +854,7 @@ function crearControladoresMongoose({ mongoose, Pedido, Producto, Config, Resena
           textoGrabado: null,
           tipografia: session.draft.preferencias.fuente || 'Moderna'
         }));
+        fusionarItemsSinResiduos(session.draft, productos);
         session.draft.contexto.ultimoProductoId = session.draft.items[0]?.productoId || null;
         return responderRapido(
           `Recuperé el folio #${previo.folio} (${session.draft.items.map(i => `${i.cantidad}x ${i.nombre}`).join(', ')}). Confirma el texto de grabado para generar tu nueva orden.`
@@ -828,9 +934,7 @@ function crearControladoresMongoose({ mongoose, Pedido, Producto, Config, Resena
         session.draft.items.push(item);
       }
       huboCambioProducto = true;
-      if (calc.ahorroUnitario > 0) {
-        avisos.push(`Ahorro de $${calc.ahorroUnitario}/u en ${producto.nombre}.`);
-      }
+      if (calc.ahorroUnitario > 0) avisos.push(`Ahorro de $${calc.ahorroUnitario}/u en ${producto.nombre}.`);
       if (calc.siguienteTramo) {
         const precioTramo = typeof calc.siguienteTramo.precio === 'number'
           ? `$${calc.siguienteTramo.precio}`
@@ -932,9 +1036,7 @@ function crearControladoresMongoose({ mongoose, Pedido, Producto, Config, Resena
       const prodRef = productos.find(p => String(p.id) === String(ultimoItem?.productoId)) || null;
       const opcionesMat = extraerMaterialesDisponibles(config, contextoPagina, prodRef);
       const matMatch = detectarMaterialDesdePagina(norm, opcionesMat, null);
-      if (matMatch && ultimoItem && !esperabaGrabado) {
-        ultimoItem.material = matMatch;
-      }
+      if (matMatch && ultimoItem && !esperabaGrabado) ultimoItem.material = matMatch;
     }
 
     const esPregunta = esPreguntaLibre(texto, norm);
@@ -995,18 +1097,31 @@ function crearControladoresMongoose({ mongoose, Pedido, Producto, Config, Resena
       intencion !== 'pago' &&
       (grabExplicito || esSinGrabado || (esperabaGrabado && texto && !tel && !nombreExtraido))
     ) {
-      const ultimoId = session.draft.contexto?.ultimoProductoId;
-      const ultimoItem = session.draft.items.find(i => String(i.productoId) === String(ultimoId));
-      const target = (ultimoItem && !ultimoItem.textoGrabado)
-        ? ultimoItem
-        : (session.draft.items.find(i => !i.textoGrabado) || session.draft.items[0]);
-      if (target) {
-        target.textoGrabado = esSinGrabado
-          ? 'Sin grabado'
-          : (grabExplicito ? grabExplicito[1] : texto).trim().slice(0, 30);
-        if (!target.tipografia) target.tipografia = session.draft.preferencias.fuente || 'Moderna';
+      if (normalizarAlcanceGrabado(norm) && session.draft.items.length) {
+        const referencia =
+          session.draft.items.find(i => i.textoGrabado && i.textoGrabado !== 'Sin grabado')?.textoGrabado ||
+          'Mismo diseño';
+        for (const it of session.draft.items) {
+          if (!it.textoGrabado) it.textoGrabado = referencia;
+          if (!it.tipografia) it.tipografia = session.draft.preferencias.fuente || 'Moderna';
+        }
+      } else {
+        const ultimoId = session.draft.contexto?.ultimoProductoId;
+        const ultimoItem = session.draft.items.find(i => String(i.productoId) === String(ultimoId));
+        const target =
+          (ultimoItem && !ultimoItem.textoGrabado)
+            ? ultimoItem
+            : (session.draft.items.find(i => !i.textoGrabado) || session.draft.items[0]);
+        if (target) {
+          target.textoGrabado = esSinGrabado
+            ? 'Sin grabado'
+            : (grabExplicito ? grabExplicito[1] : texto).trim().slice(0, 30);
+          if (!target.tipografia) target.tipografia = session.draft.preferencias.fuente || 'Moderna';
+        }
       }
     }
+
+    fusionarItemsSinResiduos(session.draft, productos);
 
     const motivosViabilidad = evaluarViabilidadDiseno(session.draft, productos, norm);
     if (intencion === 'escalar' || motivosViabilidad.includes('urgencia')) {
@@ -1137,12 +1252,10 @@ function crearControladoresMongoose({ mongoose, Pedido, Producto, Config, Resena
       ids.push(fb._id);
       if (fb.productoId && fb.textoCliente) {
         const key = String(fb.productoId);
-        const filtrados = (fb.tokens || [])
-          .map(t => singularizarToken(normalizar(t)))
-          .filter(t => t.length > 3 && !STOPWORDS_ALIAS.has(t))
-          .slice(0, 4);
-        const set = new Set([...(aliases[key] || []), ...filtrados]);
-        aliases[key] = [...set];
+        aliases[key] = limpiarAliasProducto([
+          ...(aliases[key] || []),
+          ...(fb.tokens || [])
+        ]);
       }
       if (fb.respuestaAprobada && fb.textoCliente) {
         await knowledgeCol().insertOne({
