@@ -211,7 +211,6 @@ function puntuarProducto(fragmento, producto, lexicon) {
     if (triNombre >= 0.65) scoreCatalogo = Math.max(scoreCatalogo, triNombre * 0.95);
   }
 
-  // Solo consultar aliases aprendidos si el catálogo directo no dio match fuerte
   if (scoreCatalogo >= 0.85) return scoreCatalogo;
 
   const aliases = (lexicon?.aliases?.[String(producto.id)] || [])
@@ -344,13 +343,32 @@ function siguientePasoEstado(estado = '') {
 }
 
 function siguienteHueco(draft) {
-  if (!draft.items.length) return '¿Qué productos de Kromantra te gustaría cotizar o personalizar y cuántas piezas necesitas?';
-  const sinGrabado = draft.items.find(i => !i.textoGrabado);
-  if (sinGrabado) return `¿Qué texto quieres grabar en ${sinGrabado.nombre}? (máx. 30 caracteres, o escribe "sin grabado").`;
-  const sinFuente = draft.items.find(i => !i.tipografia);
-  if (sinFuente) return `¿Qué tipografía prefieres para ${sinFuente.nombre}: ${FUENTES_VALIDAS.join(', ')}?`;
-  if (!draft.cliente.nombre || !draft.cliente.telefono) return '¿A qué nombre y teléfono (10 dígitos) registramos el folio?';
-  if (!draft.metodoPago) return '¿Prefieres pagar en Efectivo / Al Recoger o por Tarjeta / Transferencia?';
+  if (!draft.items.length) {
+    return '¿Qué productos de Kromantra te gustaría cotizar o personalizar y cuántas piezas necesitas?';
+  }
+  const ultimoId = draft.contexto?.ultimoProductoId;
+  const ultimoItem = draft.items.find(i => String(i.productoId) === String(ultimoId));
+
+  const sinGrabado = (ultimoItem && !ultimoItem.textoGrabado)
+    ? ultimoItem
+    : draft.items.find(i => !i.textoGrabado);
+  if (sinGrabado) {
+    return `¿Qué texto quieres grabar en ${sinGrabado.nombre}? (máx. 30 caracteres, o escribe "sin grabado").`;
+  }
+
+  const sinFuente = (ultimoItem && !ultimoItem.tipografia)
+    ? ultimoItem
+    : draft.items.find(i => !i.tipografia);
+  if (sinFuente) {
+    return `¿Qué tipografía prefieres para ${sinFuente.nombre}: ${FUENTES_VALIDAS.join(', ')}?`;
+  }
+
+  if (!draft.cliente.nombre || !draft.cliente.telefono) {
+    return '¿A qué nombre y teléfono (10 dígitos) registramos el folio?';
+  }
+  if (!draft.metodoPago) {
+    return '¿Prefieres pagar en Efectivo / Al Recoger o por Tarjeta / Transferencia?';
+  }
   return 'LISTO';
 }
 
@@ -539,6 +557,15 @@ function crearControladoresMongoose({ mongoose, Pedido, Producto, Config, Resena
       return res.json({ sessionId, intencion, confianza: confianzaOverride, draft: session.draft, respuesta, ui, ...extra });
     };
 
+    if (/(limpiar borrador|reiniciar pedido|nuevo pedido)/.test(norm)) {
+      session.draft.items = [];
+      session.draft.contexto = { ultimoProductoId: null, ultimaCantidad: null };
+      session.estado = 'abierta';
+      session.escalado = false;
+      session.motivoEscalamiento = null;
+      return responderRapido('Borrador limpio. ¿Qué producto y cuántas piezas quieres cotizar hoy?');
+    }
+
     if (intencion === 'rastreo' && !confirmar) {
       const folio = extraerFolioNumerico(texto);
       const tel = extraerTelefono(texto);
@@ -574,6 +601,7 @@ function crearControladoresMongoose({ mongoose, Pedido, Producto, Config, Resena
           textoGrabado: null,
           tipografia: session.draft.preferencias.fuente || 'Moderna'
         }));
+        session.draft.contexto.ultimoProductoId = session.draft.items[0]?.productoId || null;
         return responderRapido(
           `Recuperé el folio #${previo.folio} (${session.draft.items.map(i => `${i.cantidad}x ${i.nombre}`).join(', ')}). Confirma el texto de grabado para generar tu nueva orden.`
         );
@@ -647,8 +675,15 @@ function crearControladoresMongoose({ mongoose, Pedido, Producto, Config, Resena
         session.draft.items.push(item);
       }
       huboCambioProducto = true;
-      if (calc.ahorroUnitario > 0) avisos.push(`Ahorro de $${calc.ahorroUnitario}/u vs. tramo base en ${producto.nombre}.`);
-      if (calc.siguienteTramo) avisos.push(`Siguiente tramo en ${calc.siguienteTramo.min}+ pzas (${calc.siguienteTramo.precio}).`);
+      if (calc.ahorroUnitario > 0) {
+        avisos.push(`Ahorro de $${calc.ahorroUnitario}/u en ${producto.nombre}.`);
+      }
+      if (calc.siguienteTramo) {
+        const precioTramo = typeof calc.siguienteTramo.precio === 'number'
+          ? `$${calc.siguienteTramo.precio}`
+          : calc.siguienteTramo.precio;
+        avisos.push(`Siguiente tramo en ${producto.nombre}: ${calc.siguienteTramo.min}+ pzas (${precioTramo}).`);
+      }
       session.draft.contexto.ultimoProductoId = producto.id;
       session.draft.contexto.ultimaCantidad = cantidad;
     }
@@ -678,6 +713,12 @@ function crearControladoresMongoose({ mongoose, Pedido, Producto, Config, Resena
           if (idx >= 0) session.draft.items[idx] = item;
           else session.draft.items.push(item);
           huboCambioProducto = true;
+          if (calc.siguienteTramo) {
+            const precioTramo = typeof calc.siguienteTramo.precio === 'number'
+              ? `$${calc.siguienteTramo.precio}`
+              : calc.siguienteTramo.precio;
+            avisos.push(`Siguiente tramo en ${prodMatch.nombre}: ${calc.siguienteTramo.min}+ pzas (${precioTramo}).`);
+          }
           session.draft.contexto.ultimoProductoId = prodMatch.id;
           session.draft.contexto.ultimaCantidad = cant;
         }
@@ -738,7 +779,11 @@ function crearControladoresMongoose({ mongoose, Pedido, Producto, Config, Resena
     const esSinGrabado = /\b(sin grabado|liso|sin texto|omitir|nada)\b/i.test(norm);
 
     if (!huboCambioProducto && (grabExplicito || esSinGrabado || (esperabaGrabado && texto && !extraerTelefono(texto) && !extraerNombre(texto)))) {
-      const target = session.draft.items.find(i => !i.textoGrabado) || session.draft.items[0];
+      const ultimoId = session.draft.contexto?.ultimoProductoId;
+      const ultimoItem = session.draft.items.find(i => String(i.productoId) === String(ultimoId));
+      const target = (ultimoItem && !ultimoItem.textoGrabado)
+        ? ultimoItem
+        : (session.draft.items.find(i => !i.textoGrabado) || session.draft.items[0]);
       if (target) {
         target.textoGrabado = esSinGrabado
           ? 'Sin grabado'
